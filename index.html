@@ -93,7 +93,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@skyway-sdk/room@latest/dist/skyway_room-latest.js"></script>
 
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -126,6 +125,7 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
 
 #lobbyScreen{display:flex;flex:1;overflow-y:auto;padding:12px calc(12px + var(--sar)) calc(16px + var(--sab)) calc(12px + var(--sal));background:#070a10;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
 #chatScreen{display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden;position:relative}
+#restoreOverlay{display:none;position:absolute;inset:0;background:rgba(7,10,16,0.92);z-index:150;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#cbd5e1;font-size:13px;font-weight:bold}
 
 .lobby-sec{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.25)}
 .lobby-sec h2{font-size:var(--f-h2);font-weight:800;color:var(--tx)!important;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:4px}
@@ -222,8 +222,8 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
 .mw.my-msg .bubble-meta{align-items:flex-end}
 .mw.other-msg .bubble-meta{align-items:flex-start}
 .ts-date,.ts-time{color:var(--mu);opacity:.75;font-size:8.5px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
-.msg-del-btn{font-size:9.5px;line-height:1;padding:2px 4px;border-radius:4px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);color:#fda4af;cursor:pointer;margin-top:2px}
-.msg-del-btn:hover{background:rgba(244,63,94,0.25)}
+.msg-del-btn,.local-del-btn{font-size:9.5px;line-height:1;padding:2px 4px;border-radius:4px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);color:#fda4af;cursor:pointer;margin-top:2px}
+.msg-del-btn:hover,.local-del-btn:hover{background:rgba(244,63,94,0.25)}
 
 .sys-msg{position:relative;text-align:center;font-size:var(--f-base);font-weight:bold;color:#cbd5e1!important;margin:6px auto;background:rgba(255,255,255,.05);padding:5px 12px;border-radius:12px;max-width:92%;word-break:break-all;line-height:1.45;user-select:none}
 .sys-ts{display:inline-block;font-size:var(--f-sub);color:var(--mu);opacity:.85;margin-left:6px}
@@ -403,6 +403,8 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
 
 <div id="app">
   <div id="cp">
+    <div id="restoreOverlay">🔄 セッションを復元しています...</div>
+
     <div id="hdr">
       <div class="hr">
         <div class="hr-left"><span class="logo" id="logoTitle">NEZUO CHAT</span></div>
@@ -517,12 +519,17 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
         </div>
       </div>
 
+      <div class="lobby-sec" style="border-color:#475569;gap:6px;">
+        <h2 style="color:#cbd5e1;font-size:11px;">🏢 公式ラウンジ</h2>
+        <div class="official-btn-row" id="officialActionGroup">
+          <button class="btn btn-action" id="btnJoinOfficial" disabled>🏢 参加 (要名前)</button>
+          <button class="btn" id="btnLurkOfficial" style="background:rgba(2,132,199,0.15);border:1px solid #0284c7;color:#38bdf8;font-weight:900;">👀 閲覧のみ (覗き見)</button>
+        </div>
+      </div>
+
       <div class="lobby-sec" style="border-color:#38bdf8;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <h2 style="color:#38bdf8;border-bottom:none;padding-bottom:0;">💬 ダイレクトメッセージ</h2>
-            <span id="dmTotalUnreadBadge" class="dm-tray-badge" style="display:none;">0</span>
-          </div>
+          <h2 style="color:#38bdf8;border-bottom:none;padding-bottom:0;">💬 ダイレクトメッセージ</h2>
           <span style="font-size:9.5px;color:var(--mu);">ログ永久保持・不在時置き手紙OK</span>
         </div>
         <div style="display:flex;gap:6px;">
@@ -530,14 +537,6 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
           <button class="btn" id="btnStartDm" style="background:#334155;color:#fff;font-size:11.5px;font-weight:bold;padding:0 12px;white-space:nowrap;border-radius:6px;" disabled>開通する</button>
         </div>
         <div id="dmTrayList" class="dm-tray-container"></div>
-      </div>
-
-      <div class="lobby-sec" style="border-color:#475569;gap:6px;">
-        <h2 style="color:#cbd5e1;font-size:11px;">🏢 公式ラウンジ</h2>
-        <div class="official-btn-row" id="officialActionGroup">
-          <button class="btn btn-action" id="btnJoinOfficial" disabled>🏢 参加 (要名前)</button>
-          <button class="btn" id="btnLurkOfficial" style="background:rgba(2,132,199,0.15);border:1px solid #0284c7;color:#38bdf8;font-weight:900;">👀 閲覧のみ (覗き見)</button>
-        </div>
       </div>
 
       <div class="lobby-sec">
@@ -559,12 +558,12 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
         <h2>目的に合わせた利用モード</h2>
         <div class="room-diff-grid">
           <div class="room-diff-card">
-            <h3>💬 トリップ直通DM</h3>
-            <p>相手の6桁トリップを入れるだけで開通する1対1の個別DM。お互い不在でもメッセージを残せ、削除時は相手側・サーバーからも完全リアルタイム消去されます。</p>
-          </div>
-          <div class="room-diff-card">
             <h3>🏢 公式ラウンジ</h3>
             <p>パスワード不要で誰でも気軽に参加・覗き見（閲覧）ができる公開オープンスペース。お試し利用や気軽な雑談に最適です。</p>
+          </div>
+          <div class="room-diff-card">
+            <h3>💬 トリップ直通DM</h3>
+            <p>相手の6桁トリップを入れるだけで開通する1対1の個別DM。お互い不在でもメッセージを残せ、削除時は相手側・サーバーからも完全リアルタイム消去されます。</p>
           </div>
           <div class="room-diff-card">
             <h3>🔑 完全使い捨て部屋</h3>
@@ -579,6 +578,7 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
     </div>
   </div>
 </div>
+
 <script>
 const GLOBAL_ADMIN_UID="TO1h6Wl6t7MmWMQkvhhiQBkwx5o1",SKYWAY_APP_ID="58cc3b17-26f0-42bb-96e8-0f557ddf970e",SKYWAY_SECRET_KEY_B64="JoAgxrroO7FX2TckM1ftfCoGL4I6J44jLalRi+WTTGk=",AUTO_EXIT_MS=30*60*1000;
 function generateUuidV4(){if(typeof crypto!=="undefined"&&crypto.randomUUID)return crypto.randomUUID();return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);});}
@@ -587,6 +587,20 @@ function unpackInviteToken(hashStr){if(!hashStr)return null;try{if(hashStr.inclu
 function base64UrlEncode(str){return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function bufferToBase64Url(buffer){const bytes=new Uint8Array(buffer);let binary='';for(let i=0;i<bytes.byteLength;i++)binary+=String.fromCharCode(bytes[i]);return base64UrlEncode(binary);}
 async function generateSkyWayToken(){try{const now=Math.floor(Date.now()/1000),header={typ:"JWT",alg:"HS256"},payload={jti:generateUuidV4(),iat:now,exp:now+86400,version:3,scope:{appId:SKYWAY_APP_ID,rooms:[{name:"*",methods:["create","close","updateMetadata"],member:{name:"*",methods:["publish","subscribe","updateMetadata"]},sfu:{enabled:true}}]}};const dataToSign=`${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(JSON.stringify(payload))}`,binStr=atob(SKYWAY_SECRET_KEY_B64),keyBytes=new Uint8Array(binStr.length);for(let i=0;i<binStr.length;i++)keyBytes[i]=binStr.charCodeAt(i);const key=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]),signature=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(dataToSign));return`${dataToSign}.${bufferToBase64Url(signature)}`;}catch(err){return null;}}
+let skyWaySdkLoadPromise=null;
+function loadSkyWaySdk(){
+  if(window.skyway_room)return Promise.resolve(window.skyway_room);
+  if(skyWaySdkLoadPromise)return skyWaySdkLoadPromise;
+  skyWaySdkLoadPromise=new Promise((resolve,reject)=>{
+    const s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/@skyway-sdk/room@latest/dist/skyway_room-latest.js";
+    s.async=true;
+    s.onload=()=>window.skyway_room?resolve(window.skyway_room):reject(new Error("SDK読み込み失敗"));
+    s.onerror=()=>{skyWaySdkLoadPromise=null;reject(new Error("SDK通信エラー"));};
+    document.head.appendChild(s);
+  });
+  return skyWaySdkLoadPromise;
+}
 function showToast(msg,duration=2500){const t=document.getElementById("toastContainer");if(!t)return;t.textContent=msg;t.style.display="inline-flex";requestAnimationFrame(()=>t.classList.add("show"));setTimeout(()=>{t.classList.remove("show");setTimeout(()=>{t.style.display="none";},150);},duration);}
 async function copyTextToClipboard(text){
   if(!text)return false;
@@ -598,6 +612,9 @@ function normalizeNameForCompare(name){return name?name.normalize("NFKC").toLowe
 function isReservedAdminName(name){if(!name)return false;const clean=normalizeNameForCompare(name);return[/根津/,/ねづ/,/ネヅ/,/ねず/,/ネズ/,/nezu/,/👑/].some(p=>p.test(clean));}
 function extractTripCode(val){return val?val.normalize("NFKC").trim().replace(/^[◆◇♦❖●・\s]+/,"").replace(/\s+/g,""):"";}
 function isTripPairDmId(roomId){return typeof roomId==="string"&&/^dm_[0-9A-Za-z]{6}_[0-9A-Za-z]{6}$/.test(roomId);}
+function normalizeRoomKeyword(str){return str?str.normalize("NFKC"):"";}
+function getDmUnreadCount(item){if(!item||!item.unreadIds||typeof item.unreadIds!=="object")return 0;return Object.keys(item.unreadIds).length;}
+
 (function(){
 try{
 const MAX_CHAT_LOGS=100;
@@ -613,10 +630,11 @@ firebase.initializeApp(firebaseConfig);
 const db=firebase.database(),auth=firebase.auth();
 const checkIsGlobalAdmin=()=>(auth.currentUser?auth.currentUser.uid:myUid)===GLOBAL_ADMIN_UID;
 let initialAuthResolved=false,authResolveFunc=null;const initialAuthPromise=new Promise(r=>{authResolveFunc=r;});
+
 async function syncMyTripIndex(user){
   if(!user||!user.uid)return;
   const uidChanged=(myUid&&myUid!==user.uid);
-  myUid=user.uid;safeLS.set("nz_cached_uid",myUid);myTrip=await window.makeTripFromUid(myUid);safeLS.set("nz_cached_trip",myTrip);
+  myUid=user.uid;safeLS.set("nz_cached_uid",myUid);myTrip=await makeTripFromUidCached(myUid);safeLS.set("nz_cached_trip",myTrip);
   if(db&&myTrip&&myTrip.length===7)db.ref(`tripIndex/${myTrip.substring(1)}`).set(myUid).catch(err=>console.warn("tripIndex sync err:",err));
   syncProfileValues();initDmTrayListener();
   if(uidChanged&&isJoined){injectAdminUIIfNeeded();applyRoomSettingsUI();}
@@ -644,33 +662,61 @@ async function ensureAnonAuthAndTrip(retryCount=0){
 const $=id=>document.getElementById(id);
 let D={},myPresenceRef=null,myName=safeLS.get("nz_ni")||"",curColor=safeLS.get("nz_color")||"#f1f5f9",tmpColor=curColor,curFontSize=safeLS.get("nz_font_size")||"medium";
 let currentRoomId="",currentRoomPass="",isJoined=false,isLurking=false,activeKey=null,currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
-const unreadMsgIds=new Set(),displayedMsgIds=new Set(),processingMsgIds=new Set(),pendingSendMap=new Map(),timedOutSendMap=new Map(),decodedPayloadCache=new Map(),tripUidCache=new Map();
+const unreadMsgIds=new Set(),displayedMsgIds=new Set(),processingMsgIds=new Set(),pendingSendMap=new Map(),timedOutSendMap=new Map(),decodedPayloadCache=new Map(),decodedPromiseCache=new Map(),tripUidCache=new Map(),tripUidPromiseCache=new Map();
 let serverTimeOffset=0,isOffsetLoaded=false,isFirstLoad=true,isFirebaseListenersBound=false,isEnteringRoom=false,isExecutingExit=false,isComposingInput=false;
 let zoomState={scale:1,posX:0,posY:0,isPinching:false,isDragging:false,startX:0,startY:0,initialDist:0,initialScale:1,initialPosX:0,initialPosY:0,focalX:0,focalY:0,lastSingleTouchTime:0,lastPinchEndTime:0,hasMoved:false};
-let rawPresenceMap={},currentPresenceMap={},isConnectedBound=false,lastSyncAt=0,roomSettings={newEntriesDisabled:false,approvedTrips:{},approvedUids:{},creatorUid:"",lurkDisabled:false};
-let localLastClearedTime=0,latestDisplayedTs=0,pendingImageBase64=null,myLastActiveTs=0,isExecutingAutoExit=false;
-let skywayContext=null,skywayRoom=null,localSkyWayMember=null,localAudioStream=null,localAudioPublication=null,myCallMode="none",isMicMuted=false,isCallingActive=false;
+let rawPresenceMap={},currentPresenceMap={},isConnectedBound=false,roomSettings={newEntriesDisabled:false,approvedTrips:{},approvedUids:{},creatorUid:"",lurkDisabled:false};
+let localLastClearedTime=0,latestDisplayedTs=0,pendingImageBase64=null,myLastActiveTs=0,isExecutingAutoExit=false,wasAtBottomBeforeHide=true;
+let skywayContext=null,skywayRoom=null,localSkyWayMember=null,localAudioStream=null,localAudioPublication=null,myCallMode="none",isMicMuted=false,isCallingActive=false,callHeartbeatTimer=null;
 const remoteAudioMap=new Map(),mediaTitleCache=new Map(),dmUserNamesCache={},dmUserNameRefs=new Map();
 let playerDrag={isDragging:false,startX:0,startY:0,initialLeft:0,initialTop:0};
 const hasCurrentRoomAdminPower=()=>{if(currentRoomMeta.isDm)return false;const realUid=auth.currentUser?auth.currentUser.uid:myUid;if(!realUid||!currentRoomId)return false;return currentRoomId==="official"?checkIsGlobalAdmin():(roomSettings.creatorUid&&realUid===roomSettings.creatorUid);};
 const _txtEnc=(typeof TextEncoder!=='undefined')?new TextEncoder():null,_txtDec=(typeof TextDecoder!=='undefined')?new TextDecoder():null;
 const E2EE={
   hasCrypto:(typeof window!=='undefined'&&window.crypto&&window.crypto.subtle),keyCache:new Map(),
-  async deriveKey(passcode){if(!passcode)return null;if(this.keyCache.has(passcode))return this.keyCache.get(passcode);if(!this.hasCrypto)return null;try{const hash=await crypto.subtle.digest("SHA-256",_txtEnc.encode(passcode.normalize('NFKC'))),key=await crypto.subtle.importKey("raw",hash,{name:"AES-GCM"},false,["encrypt","decrypt"]);this.keyCache.set(passcode,key);return key;}catch(e){return null;}},
+  async deriveKey(passcode){if(!passcode)return null;const norm=passcode.normalize('NFKC');if(this.keyCache.has(norm))return this.keyCache.get(norm);if(!this.hasCrypto)return null;try{const hash=await crypto.subtle.digest("SHA-256",_txtEnc.encode(norm)),key=await crypto.subtle.importKey("raw",hash,{name:"AES-GCM"},false,["encrypt","decrypt"]);this.keyCache.set(norm,key);return key;}catch(e){return null;}},
   async encrypt(text,key){if(!text)return"";if(!key||!this.hasCrypto)return"[PLAIN]::"+text;try{const iv=crypto.getRandomValues(new Uint8Array(12)),encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,_txtEnc.encode(text)),combined=new Uint8Array(12+encrypted.byteLength);combined.set(iv);combined.set(new Uint8Array(encrypted),12);return btoa(String.fromCharCode.apply(null,combined));}catch(e){return"[PLAIN]::"+text;}},
   async decrypt(base64Text,key){if(!base64Text)return"";if(base64Text.startsWith("[PLAIN]::"))return base64Text.substring(9);if(!key||!this.hasCrypto)return base64Text;let combined;try{const binary=atob(base64Text);combined=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)combined[i]=binary.charCodeAt(i);}catch(e){return base64Text;}if(combined.length<28)return base64Text;try{const iv=combined.slice(0,12),ciphertext=combined.slice(12),decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv:iv},key,ciphertext);return _txtDec.decode(decrypted);}catch(e){return base64Text;}}
 };
+async function makeTripFromUidCached(uid){
+  if(!uid||uid==="system")return"";
+  if(tripUidCache.has(uid))return tripUidCache.get(uid);
+  if(tripUidPromiseCache.has(uid))return tripUidPromiseCache.get(uid);
+  const p=window.makeTripFromUid(uid).then(res=>{
+    tripUidPromiseCache.delete(uid);
+    if(tripUidCache.size>250)tripUidCache.delete(tripUidCache.keys().next().value);
+    tripUidCache.set(uid,res);
+    return res;
+  }).catch(err=>{tripUidPromiseCache.delete(uid);throw err;});
+  tripUidPromiseCache.set(uid,p);
+  return p;
+}
 async function encodeMsgPayload(name,trip,msg,customKey=activeKey){return E2EE.encrypt(JSON.stringify({n:name,p:trip,m:msg}),customKey);}
 async function decodeMsgPayload(m){
-  if(!m)return m;let authenticTrip="";
-  if(m.u&&m.u!=="system"){if(tripUidCache.has(m.u))authenticTrip=tripUidCache.get(m.u);else{authenticTrip=await window.makeTripFromUid(m.u);if(tripUidCache.size>200)tripUidCache.delete(tripUidCache.keys().next().value);tripUidCache.set(m.u,authenticTrip);}}
+  if(!m)return m;
+  const authenticTrip=(m.u&&m.u!=="system")?await makeTripFromUidCached(m.u):"";
   if(m.d!==undefined){
     if(decodedPayloadCache.has(m.d)){const p=decodedPayloadCache.get(m.d);m.n=p.n;m.p=authenticTrip;m.m=p.m;return m;}
-    try{const parsed=JSON.parse(await E2EE.decrypt(m.d,activeKey));m.n=parsed.n||"";m.p=authenticTrip;m.m=parsed.m||"";if(decodedPayloadCache.size>200)decodedPayloadCache.delete(decodedPayloadCache.keys().next().value);decodedPayloadCache.set(m.d,{n:m.n,p:m.p,m:m.m});}catch(e){m.n=m.u==="system"?"システム":"不明";m.p="";m.m="[復号エラー]";}
+    let pPromise=decodedPromiseCache.get(m.d);
+    if(!pPromise){
+      pPromise=(async()=>{
+        try{
+          const parsed=JSON.parse(await E2EE.decrypt(m.d,activeKey));
+          const res={n:parsed.n||"",m:parsed.m||""};
+          if(decodedPayloadCache.size>200)decodedPayloadCache.delete(decodedPayloadCache.keys().next().value);
+          decodedPayloadCache.set(m.d,res);
+          return res;
+        }catch(e){
+          return{n:m.u==="system"?"システム":"不明",m:"[復号エラー]"};
+        }finally{decodedPromiseCache.delete(m.d);}
+      })();
+      decodedPromiseCache.set(m.d,pPromise);
+    }
+    const res=await pPromise;m.n=res.n;m.p=authenticTrip;m.m=res.m;return m;
   }else{
     try{m.m=await E2EE.decrypt(m.m,activeKey);m.n=await E2EE.decrypt(m.n,activeKey);m.p=authenticTrip;if(typeof m.m==="string"&&m.m.startsWith("[SYS]::"))m.m=m.m.substring(7);}catch(e){m.n=m.u==="system"?"システム":"不明";m.p="";m.m="[復号エラー]";}
+    return m;
   }
-  return m;
 }
 const COLORS=[{v:"#f1f5f9",n:"ホワイト"},{v:"#94a3b8",n:"グレー"},{v:"#38bdf8",n:"スカイ"},{v:"#06b6d4",n:"シアン"},{v:"#34d399",n:"ミント"},{v:"#10b981",n:"エメラルド"},{v:"#a3e635",n:"ライム"},{v:"#fde68a",n:"パステルイエロー"},{v:"#f59e0b",n:"アンバー"},{v:"#fb923c",n:"オレンジ"},{v:"#f87171",n:"レッド"},{v:"#f43f5e",n:"ローズ"},{v:"#f472b6",n:"ピンク"},{v:"#c084fc",n:"ライトパープル"},{v:"#a855f7",n:"パープル"},{v:"#818cf8",n:"インディゴ"}];
 const renderedMwNodes=new Map(),setGlobalColor=c=>document.documentElement.style.setProperty("--usr-color",c);setGlobalColor(curColor);
@@ -680,7 +726,25 @@ const getTrueTime=()=>{const t=Date.now()+serverTimeOffset;return isNaN(t)?Date.
 const fDT_parts=ts=>{if(!ts||typeof ts!=="number")return{date:"--/--/--(--)",time:"--:--:--"};const d=new Date(ts);if(isNaN(d.getTime()))return{date:"--/--/--(--)",time:"--:--:--"};const pad=n=>String(n).padStart(2,"0");return{date:`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}(${["日","月","火","水","木","金","土"][d.getDay()]})`,time:`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};};
 window.sha256=async str=>{if(E2EE.hasCrypto){try{const hash=await window.crypto.subtle.digest("SHA-256",_txtEnc.encode(str));return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){}}let h1=0x811c9dc5,h2=0xcbf29ce4;for(let i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193);h2=Math.imul(h2^str.charCodeAt(i),0x01000193);}return(h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0');};
 window.makeTripFromUid=async uid=>{if(!uid)return"";const hex=await window.sha256(uid),chars="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";let tripStr="";for(let i=0;i<6;i++)tripStr+=chars[parseInt(hex.substring(i*2,i*2+2),16)%62];return"◆"+tripStr;};
-function compressImageToDataUrl(file,maxWidth=800,maxHeight=800,quality=0.65){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=e=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height;if(w>maxWidth||h>maxHeight){if(w>h){h=Math.round((h*maxWidth)/w);w=maxWidth;}else{w=Math.round((w*maxHeight)/h);h=maxHeight;}}const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;canvas.getContext("2d").drawImage(img,0,0,w,h);resolve(canvas.toDataURL("image/jpeg",quality));};img.onerror=reject;img.src=e.target.result;};reader.onerror=reject;reader.readAsDataURL(file);});}
+function compressImageToDataUrl(file,maxWidth=800,maxHeight=800,quality=0.65){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        if(w>maxWidth||h>maxHeight){if(w>h){h=Math.round((h*maxWidth)/w);w=maxWidth;}else{w=Math.round((w*maxHeight)/h);h=maxHeight;}}
+        const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext("2d");
+        ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL("image/jpeg",quality));
+      };
+      img.onerror=reject;img.src=e.target.result;
+    };
+    reader.onerror=reject;reader.readAsDataURL(file);
+  });
+}
 function fetchAndApplyMediaTitle(url,elId){
   if(!url||!elId)return;if(mediaTitleCache.has(url)){const el=document.getElementById(elId);if(el)el.textContent=mediaTitleCache.get(url);return;}
   const isYt=/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))/i.test(url),isNico=/(?:nicovideo\.jp\/watch\/|nico\.ms\/)(sm\d+|so\d+|nm\d+|1\d+)/i.test(url);
@@ -707,21 +771,72 @@ function cMsg(m,isPending=false){
   const header=document.createElement("div");header.className="sender-header";header.innerHTML=`<span class="sender-name" style="color:${isAdminMsg?'#38bdf8':escapeHtml(m.c||'#f1f5f9')};">${escapeHtml(senderDisplayName)}</span><span class="sender-trip">${escapeHtml(m.p||'')}</span>`;mw.appendChild(header);
   const bubbleRow=document.createElement("div");bubbleRow.className="bubble-row";
   const bubble=document.createElement("div");bubble.className="mb-bubble";bubble.innerHTML=renderMessageBody(m.m);
-  bubble.querySelectorAll("img").forEach(img=>img.addEventListener("load",()=>{if(isEnteringRoom||isAtBottomNear(300))snapToBottom(true);},{once:true}));
+  bubble.querySelectorAll("img").forEach(img=>img.addEventListener("load",()=>{if(isEnteringRoom||(!document.hidden&&isAtBottomNear(120)))snapToBottom(true);},{once:true}));
   const meta=document.createElement("div");meta.className="bubble-meta";meta.innerHTML=`<span class="ts-date">${dt.date}</span><span class="ts-time">${dt.time}</span>`;
   if((hasCurrentRoomAdminPower()||(!isLurking&&isMine))&&!isPending){const delBtn=document.createElement("button");delBtn.className="msg-del-btn";delBtn.dataset.mid=m.id;delBtn.title="発言を削除";delBtn.textContent="🗑";meta.appendChild(delBtn);}
   bubbleRow.appendChild(bubble);bubbleRow.appendChild(meta);mw.appendChild(bubbleRow);return mw;
 }
-function isAtBottomNear(tolerance=150){if(!D.tl)return true;const ms=D.tl.scrollHeight-D.tl.clientHeight;return ms<=5||(ms-D.tl.scrollTop<=tolerance);}
+function isAtBottomNear(tolerance=35){if(!D.tl)return true;const ms=D.tl.scrollHeight-D.tl.clientHeight;return ms<=5||(ms-D.tl.scrollTop<=tolerance);}
 function insertMessageInOrder(el){if(!D.tli||!el)return;const ts=parseInt(el.dataset.ts||"0",10),mid=el.dataset.mid||"";if(mid&&renderedMwNodes.has(mid)){const ex=renderedMwNodes.get(mid);if(ex!==el){ex.replaceWith(el);renderedMwNodes.set(mid,el);}return;}const ch=D.tli.children;let ins=false;for(let i=ch.length-1;i>=0;i--){if(ts>=parseInt(ch[i].dataset.ts||"0",10)){ch[i].after(el);ins=true;break;}}if(!ins)D.tli.prepend(el);if(mid){renderedMwNodes.set(mid,el);displayedMsgIds.add(mid);}}
 function snapToBottom(instant=false){if(!D.tl)return;D.tl.scrollTop=D.tl.scrollHeight;if(!instant)requestAnimationFrame(()=>{if(D.tl)D.tl.scrollTop=D.tl.scrollHeight;});updateJumpBtns();}
-function ensureFocusSnap(){snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),60);setTimeout(()=>snapToBottom(true),150);setTimeout(()=>snapToBottom(true),300);}
-function updateJumpBtns(){if(!D.tl||!D.jumpUpBtn||!D.jumpDownBtn)return;const st=D.tl.scrollTop,ms=D.tl.scrollHeight-D.tl.clientHeight;if(ms<=5){D.jumpUpBtn.disabled=true;D.jumpDownBtn.disabled=true;}else{D.jumpUpBtn.disabled=st<=20;D.jumpDownBtn.disabled=ms-st<=20;}}
-function clearChatUIOnly(){if(D.tli)D.tli.innerHTML="";displayedMsgIds.clear();processingMsgIds.clear();unreadMsgIds.clear();renderedMwNodes.clear();decodedPayloadCache.clear();pendingSendMap.clear();timedOutSendMap.clear();updateUnreadBadge();updateJumpBtns();}
+function ensureFocusSnap(){if(!isAtBottomNear(150))return;snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),60);setTimeout(()=>snapToBottom(true),150);}
+function updateJumpBtns(){if(!D.tl||!D.jumpUpBtn||!D.jumpDownBtn)return;const st=D.tl.scrollTop,ms=D.tl.scrollHeight-D.tl.clientHeight;if(ms<=5){D.jumpUpBtn.disabled=true;D.jumpDownBtn.disabled=true;}else{D.jumpUpBtn.disabled=st<=20;D.jumpDownBtn.disabled=ms-st<=30;}}
+function clearChatUIOnly(){if(D.tli)D.tli.innerHTML="";displayedMsgIds.clear();processingMsgIds.clear();unreadMsgIds.clear();renderedMwNodes.clear();decodedPayloadCache.clear();decodedPromiseCache.clear();pendingSendMap.clear();timedOutSendMap.clear();updateUnreadBadge();updateJumpBtns();}
 function clearOldMessagesBefore(cutoffTs){if(!D.tli)return;Array.from(D.tli.children).forEach(c=>{const ts=parseInt(c.dataset.ts||"0",10),mid=c.dataset.mid;if(ts<cutoffTs){if(mid){renderedMwNodes.delete(mid);displayedMsgIds.delete(mid);unreadMsgIds.delete(mid);}c.remove();}});updateUnreadBadge();updateJumpBtns();}
+
+function markDmMessagesAsRead(candidateIds=null){
+  if(!isJoined||!currentRoomMeta.isDm||!db||!myUid||!currentRoomId)return;
+  if(document.hidden||!isAtBottomNear(35))return;
+  const entry=cachedDmMap[currentRoomId];
+  const serverUnread=entry&&entry.unreadIds?Object.keys(entry.unreadIds):[];
+  const idsToClear=new Set();
+  serverUnread.forEach(id=>{if(displayedMsgIds.has(id))idsToClear.add(id);});
+  if(Array.isArray(candidateIds))candidateIds.forEach(id=>{if(id&&displayedMsgIds.has(id))idsToClear.add(id);});
+  if(idsToClear.size===0)return;
+  const u={};
+  idsToClear.forEach(id=>{u[`userDms/${myUid}/${currentRoomId}/unreadIds/${id}`]=null;});
+  db.ref().update(u).catch(()=>{});
+}
+
 async function destroyRoomIfEmpty(roomId){if(!roomId||roomId==="official"||roomId.startsWith("dm_")||!db)return;try{const pSnap=await db.ref(`presence/${roomId}`).once("value"),val=pSnap.val();if(!val||Object.keys(val).length===0){const u={};u[`chat/${roomId}`]=null;u[`presence/${roomId}`]=null;u[`settings/${roomId}`]=null;u[`banlist/${roomId}`]=null;await db.ref().update(u);}}catch(e){}}
 async function syncCallStatusToFirebase(mode,muted){myCallMode=mode;isMicMuted=muted;if(isLurking||currentRoomMeta.isDm||!isJoined||!db||!currentRoomId||!myUid)return;try{await db.ref(`presence/${currentRoomId}/${myUid}`).update({callMode:mode,isMuted:muted});}catch(e){}}
+
+function startCallHeartbeat(){
+  stopCallHeartbeat();
+  callHeartbeatTimer=setInterval(()=>{
+    if(!isCallingActive||!isJoined||isLurking||!db||!currentRoomId||!myUid)return;
+    const now=getTrueTime();
+    updateLastPostTime(now);
+    db.ref(`presence/${currentRoomId}/${myUid}/t`).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
+  },10*60*1000);
+}
+function stopCallHeartbeat(){if(callHeartbeatTimer){clearInterval(callHeartbeatTimer);callHeartbeatTimer=null;}}
+function syncCallControlUI(){
+  const callBar=$("callBar"),statusText=$("callStatusText"),callToggleBtn=$("callToggleBtn"),micBtn=$("callMicBtn"),switchBtn=$("callModeSwitchBtn");
+  if(!isCallingActive){
+    if(callBar)callBar.style.display="none";
+    if(callToggleBtn){callToggleBtn.textContent=isLurking?"🎧 聴くだけ通話":"📞 通話";callToggleBtn.style.background="#0284c7";}
+    return;
+  }
+  if(callBar)callBar.style.display="flex";
+  if(callToggleBtn){callToggleBtn.textContent="📞 切断";callToggleBtn.style.background="#e11d48";}
+  if(isLurking){
+    if(micBtn)micBtn.style.display="none";
+    if(switchBtn)switchBtn.style.display="none";
+    if(statusText)statusText.textContent="🎧 試聴中";
+  }else if(myCallMode==="speaker"){
+    if(micBtn){micBtn.style.display="inline-flex";micBtn.textContent=isMicMuted?"🔇 ミュート中":"🎤 マイクON";micBtn.classList.toggle("active",isMicMuted);}
+    if(switchBtn){switchBtn.style.display="inline-flex";switchBtn.textContent="🎧 聞くだけ";}
+    if(statusText)statusText.textContent=isMicMuted?"🟢 通話中 (ミュート)":"🟢 通話中 (マイクON)";
+  }else{
+    if(micBtn)micBtn.style.display="none";
+    if(switchBtn){switchBtn.style.display="inline-flex";switchBtn.textContent="🎙️ 発言する";}
+    if(statusText)statusText.textContent="🎧 聞くだけ参加中";
+  }
+}
+
 async function leaveSkyWayCall(){
+  stopCallHeartbeat();
   remoteAudioMap.forEach(a=>{try{if(a.srcObject&&a.srcObject.getTracks)a.srcObject.getTracks().forEach(t=>t.stop());a.pause();a.srcObject=null;a.remove();}catch(e){}});remoteAudioMap.clear();
   if(localAudioPublication){try{await localAudioPublication.cancel();}catch(e){}localAudioPublication=null;}
   if(localAudioStream){try{localAudioStream.track.stop();}catch(e){}localAudioStream=null;}
@@ -729,30 +844,30 @@ async function leaveSkyWayCall(){
   if(skywayContext){try{await skywayContext.dispose();}catch(e){}skywayContext=null;}
   skywayRoom=null;isCallingActive=false;await syncCallStatusToFirebase("none",false);
   if('mediaSession'in navigator)navigator.mediaSession.playbackState="none";
-  if($("callBar"))$("callBar").style.display="none";
-  if($("callToggleBtn")){$("callToggleBtn").textContent=isLurking?"🎧 聴くだけ通話":"📞 通話";$("callToggleBtn").style.background="#0284c7";}
+  syncCallControlUI();
 }
 async function startSkyWayCall(targetMode="speaker"){
-  if(isCallingActive){await leaveSkyWayCall();return;}if(isLurking)targetMode="listener";if(!window.skyway_room){showToast("⚠️ 通話モジュールの読み込みに失敗しました");return;}
-  const callBar=$("callBar"),statusText=$("callStatusText"),callToggleBtn=$("callToggleBtn"),micBtn=$("callMicBtn"),switchBtn=$("callModeSwitchBtn");
-  if(callBar)callBar.style.display="flex";if(statusText)statusText.textContent="📞 通話接続中...";
+  if(isCallingActive){await leaveSkyWayCall();return;}if(isLurking)targetMode="listener";
+  const callBar=$("callBar"),statusText=$("callStatusText");
+  if(callBar)callBar.style.display="flex";if(statusText)statusText.textContent="📞 通話モジュール読込中...";
   try{
-    const{SkyWayContext,SkyWayRoom,SkyWayStreamFactory}=window.skyway_room;
-    if(SkyWayContext.CreateForDevelopment){try{skywayContext=await SkyWayContext.CreateForDevelopment(SKYWAY_APP_ID,SKYWAY_SECRET_KEY_B64);}catch(devErr){const token=await generateSkyWayToken();if(!token)throw new Error("トークン生成失敗");skywayContext=await SkyWayContext.Create(token);}}
-    else{const token=await generateSkyWayToken();if(!token)throw new Error("トークン生成失敗");skywayContext=await SkyWayContext.Create(token);}
+    const sdk=await loadSkyWaySdk();
+    const{SkyWayContext,SkyWayRoom,SkyWayStreamFactory}=sdk;
+    if(statusText)statusText.textContent="📞 通話接続中...";
+    const token=await generateSkyWayToken();
+    if(token){skywayContext=await SkyWayContext.Create(token);}
+    else if(SkyWayContext.CreateForDevelopment){skywayContext=await SkyWayContext.CreateForDevelopment(SKYWAY_APP_ID,SKYWAY_SECRET_KEY_B64);}
+    else throw new Error("トークン生成失敗");
     skywayRoom=await SkyWayRoom.FindOrCreate(skywayContext,{name:`sfu_${currentRoomId}`,type:"sfu"});localSkyWayMember=await skywayRoom.join();
     if(targetMode==="speaker"&&!isLurking){
       localAudioStream=await SkyWayStreamFactory.createMicrophoneAudioStream({echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1});
       localAudioPublication=await localSkyWayMember.publish(localAudioStream,{type:"sfu",encodings:[{maxBitrate:20000}]});
-      if(micBtn){micBtn.style.display="inline-flex";micBtn.textContent="🎤 マイクON";micBtn.classList.remove("active");}
-      if(switchBtn){switchBtn.style.display="inline-flex";switchBtn.textContent="🎧 聞くだけ";}
-      if(statusText)statusText.textContent="🟢 通話中 (マイクON)";await syncCallStatusToFirebase("speaker",false);
+      isMicMuted=false;await syncCallStatusToFirebase("speaker",false);
     }else{
-      if(micBtn)micBtn.style.display="none";if(switchBtn)switchBtn.style.display="none";
-      if(statusText)statusText.textContent=isLurking?"🎧 試聴中":"🎧 聞くだけ参加中";await syncCallStatusToFirebase("listener",false);
+      isMicMuted=false;await syncCallStatusToFirebase("listener",false);
     }
     if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:"NEZUO 通話中",artist:isLurking?"閲覧専用リスナー":(targetMode==="speaker"?"スピーカー参加":"リスナー参加"),album:"NEZUO CHAT"});navigator.mediaSession.playbackState="playing";}
-    isCallingActive=true;if(callToggleBtn){callToggleBtn.textContent="📞 切断";callToggleBtn.style.background="#e11d48";}
+    isCallingActive=true;startCallHeartbeat();syncCallControlUI();
     const subscribeTrack=async publication=>{
       if(!localSkyWayMember||publication.publisher.id===localSkyWayMember.id||publication.contentType!=="audio"||remoteAudioMap.has(publication.id))return;
       const{stream}=await localSkyWayMember.subscribe(publication.id),audioEl=document.createElement("audio");
@@ -769,20 +884,18 @@ async function toggleCallRoleWithConfirm(){
     if(!await customConfirm("聞くだけモードへ切替","聞くだけモードに切り替えますか？\nマイクが停止し、相手に声が届かなくなります。","切り替える","キャンセル"))return;
     if(localAudioPublication){try{await localAudioPublication.cancel();}catch(e){}localAudioPublication=null;}
     if(localAudioStream){try{localAudioStream.track.stop();}catch(e){}localAudioStream=null;}
-    if($("callMicBtn"))$("callMicBtn").style.display="none";if($("callModeSwitchBtn"))$("callModeSwitchBtn").textContent="🎙️ 発言する";if($("callStatusText"))$("callStatusText").textContent="🎧 聞くだけ参加中";
-    await syncCallStatusToFirebase("listener",false);
+    isMicMuted=false;await syncCallStatusToFirebase("listener",false);syncCallControlUI();
   }else if(myCallMode==="listener"){
     if(!await customConfirm("発言者へ切替","話すモードに切り替えますか？\nマイクがONになり、声が届くようになります。","話す","キャンセル"))return;
     try{
-      const{SkyWayStreamFactory}=window.skyway_room;
+      const sdk=await loadSkyWaySdk();const{SkyWayStreamFactory}=sdk;
       localAudioStream=await SkyWayStreamFactory.createMicrophoneAudioStream({echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1});
       localAudioPublication=await localSkyWayMember.publish(localAudioStream,{type:"sfu",encodings:[{maxBitrate:20000}]});
-      if($("callMicBtn")){$("callMicBtn").style.display="inline-flex";$("callMicBtn").textContent="🎤 マイクON";$("callMicBtn").classList.remove("active");}
-      if($("callModeSwitchBtn"))$("callModeSwitchBtn").textContent="🎧 聞くだけ";if($("callStatusText"))$("callStatusText").textContent="🟢 通話中 (マイクON)";
-      isMicMuted=false;await syncCallStatusToFirebase("speaker",false);
+      isMicMuted=false;await syncCallStatusToFirebase("speaker",false);syncCallControlUI();
     }catch(err){console.error("speaker switch error:",err);showToast("⚠️ マイクの取得に失敗しました");}
   }
 }
+
 async function removePresenceWithLock(roomId,uid,checkExpiredOnly=false){
   if(!db||!roomId||!uid)return{committed:false,val:null};
   const now=getTrueTime(),ref=db.ref(`presence/${roomId}/${uid}`);
@@ -796,16 +909,15 @@ async function removePresenceWithLock(roomId,uid,checkExpiredOnly=false){
     return{committed:res.committed,val:prevSnap||res.snapshot.val()};
   }catch(e){return{committed:false,val:null};}
 }
-async function doExit(isAuto=false,isSilent=false){
+async function doExit(isAuto=false,isSilent=false,keepCall=false){
   if(isExecutingExit)return;isExecutingExit=true;
   try{
     const wasLurking=isLurking||(safeLS.get("nz_is_lurking")==="true"),prevIsDm=currentRoomMeta.isDm,hadJoined=isJoined,prevRoomId=currentRoomId;
     isJoined=false;isLurking=false;stopSmartAutoExitChecker();closePlayer();
     ["nz_is_joined","nz_is_lurking","nz_current_room_id","nz_last_room_id","nz_last_room_pass","nz_last_dm_meta","nz_session_start_time","nz_last_post_time","nz_last_lurk_time"].forEach(k=>safeLS.remove(k));
-    safeLS.set("nz_current_screen","lobby");
     currentRoomId="";currentRoomPass="";activeKey=null;myLastActiveTs=0;currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
     clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}switchScreen("lobby");validateLobbyInputs();
-    try{await leaveSkyWayCall();}catch(e){}
+    if(!keepCall){try{await leaveSkyWayCall();}catch(e){}}
     if(hadJoined&&!wasLurking&&!isAuto&&!isSilent&&prevRoomId&&db&&myUid){
       try{
         const tx=await removePresenceWithLock(prevRoomId,myUid,false);
@@ -816,7 +928,8 @@ async function doExit(isAuto=false,isSilent=false){
         if(!prevIsDm)await destroyRoomIfEmpty(prevRoomId);
       }catch(e){}
     }
-    detachFirebaseListeners();if(!isSilent)broadcastTabSync("ROOM_EXIT",{isAuto});
+    detachFirebaseListeners();
+    if(!isSilent)broadcastTabSync("ROOM_EXIT",{isAuto});
   }finally{isExecutingExit=false;}
 }
 async function processAutoExitForUser(targetUid,userData,targetRoomId=currentRoomId){
@@ -850,10 +963,20 @@ async function triggerSelfAutoExit(){
   }finally{await doExit(true,false);isExecutingAutoExit=false;}
 }
 async function checkAndTriggerExactAutoExit(){
-  if(!isJoined||!db||!currentRoomId||isExecutingAutoExit||isExecutingExit)return;const nowTrue=getTrueTime();
+  if(!isJoined||!db||!currentRoomId||isExecutingAutoExit||isExecutingExit)return;
+  const nowTrue=getTrueTime();
+  if(isCallingActive&&!isLurking){
+    if(myLastActiveTs>0&&(nowTrue-myLastActiveTs>=12*60*1000)){
+      updateLastPostTime(nowTrue);
+      db.ref(`presence/${currentRoomId}/${myUid}/t`).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
+    }
+    return;
+  }
   if(myLastActiveTs>0&&(nowTrue>=myLastActiveTs+AUTO_EXIT_MS)){await triggerSelfAutoExit();return;}
-  const expiredList=Object.entries(rawPresenceMap).filter(([id,u])=>{if(id===myUid||!u)return false;const pt=parseInt(u.t,10);return isNaN(pt)||pt<=0||(nowTrue>=pt+AUTO_EXIT_MS);});
-  if(expiredList.length>0)await Promise.all(expiredList.map(([id,u])=>processAutoExitForUser(id,u)));
+  if(!isLurking&&!currentRoomMeta.isDm){
+    const expiredList=Object.entries(rawPresenceMap).filter(([id,u])=>{if(id===myUid||!u)return false;if(u.callMode==="speaker"||u.callMode==="listener")return false;const pt=parseInt(u.t,10);return isNaN(pt)||pt<=0||(nowTrue>=pt+AUTO_EXIT_MS);});
+    if(expiredList.length>0)await Promise.all(expiredList.map(([id,u])=>processAutoExitForUser(id,u)));
+  }
 }
 async function cleanupExpiredMembersBeforeJoin(roomId,roomPass=""){
   if(!db||!roomId)return;const isDm=roomId.startsWith("dm_");
@@ -888,19 +1011,25 @@ async function syncSingleMessage(m){
     const matchedLocalId=m.cid?(pendingSendMap.get(m.cid)||timedOutSendMap.get(m.cid)):null;
     if(matchedLocalId){pendingSendMap.delete(m.cid);timedOutSendMap.delete(m.cid);const localEl=renderedMwNodes.get(matchedLocalId);if(localEl){localEl.remove();renderedMwNodes.delete(matchedLocalId);displayedMsgIds.delete(matchedLocalId);}}
     if(displayedMsgIds.has(m.id))return;
-    if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"){
-      db.ref(`userDms/${myUid}/${currentRoomId}/unreadCount`).set(0).catch(()=>{});
-      if(m.u!==GLOBAL_ADMIN_UID&&m.n&&m.n!==currentRoomMeta.partnerName)applyInstantPartnerName(m.n);
+    if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"&&m.u!==GLOBAL_ADMIN_UID&&m.n&&m.n!==currentRoomMeta.partnerName)applyInstantPartnerName(m.n);
+    const wasAtBottom=!document.hidden&&isAtBottomNear(35);
+    const el=cMsg(m,false);insertMessageInOrder(el);
+    const msgTime=getMsgTime(m);if(msgTime>latestDisplayedTs)latestDisplayedTs=msgTime;
+    const isSomeoneElsesMsg=(m.u!==myUid&&m.u!=="system"&&!m.sys);
+    if(isEnteringRoom||wasAtBottom){
+      snapToBottom();
+      if(currentRoomMeta.isDm&&isSomeoneElsesMsg)markDmMessagesAsRead([m.id]);
+    }else if(isSomeoneElsesMsg){
+      unreadMsgIds.add(m.id);
+      if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;
     }
-    const isAtBottom=isAtBottomNear(),el=cMsg(m,false);insertMessageInOrder(el);const msgTime=getMsgTime(m);if(msgTime>latestDisplayedTs)latestDisplayedTs=msgTime;
-    if(m.u!==myUid&&m.u!=="system"&&!m.sys&&!isAtBottom){unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}
-    pruneOldMessages();if(isEnteringRoom||isAtBottom||(document.activeElement===D.mi)){snapToBottom();unreadMsgIds.clear();}updateUnreadBadge();updateJumpBtns();
+    pruneOldMessages();updateUnreadBadge();updateJumpBtns();
   }catch(e){processingMsgIds.delete(m.id);}
 }
 function injectAdminUIIfNeeded(){
   const hasAdminPower=hasCurrentRoomAdminPower(),btnMount=$("adminBtnMount"),accMount=$("adminAccordionMount");if(!btnMount||!accMount)return;
   if(!hasAdminPower||currentRoomMeta.isDm){btnMount.innerHTML="";accMount.innerHTML="";return;}
-  if(!btnMount.querySelector("#admBtn")){btnMount.innerHTML=`<button class="ib-act-btn" id="admBtn">⚙️ 設定</button>`;$("admBtn").addEventListener("click",e=>{e.preventDefault();const acc=$("adminAccordion");if(!acc)return;const wasB=isAtBottomNear(),isS=acc.style.display==="flex";acc.style.display=isS?"none":"flex";if(!isS)updateAdminAccordionFields();if(wasB)snapToBottom(true);updateJumpBtns();});}
+  if(!btnMount.querySelector("#admBtn")){btnMount.innerHTML=`<button class="ib-act-btn" id="admBtn">⚙️ 設定</button>`;$("admBtn").addEventListener("click",e=>{e.preventDefault();const acc=$("adminAccordion");if(!acc)return;const wasB=isAtBottomNear(35),isS=acc.style.display==="flex";acc.style.display=isS?"none":"flex";if(!isS)updateAdminAccordionFields();if(wasB)snapToBottom(true);updateJumpBtns();});}
   if(!accMount.querySelector("#adminAccordion")){
     const isOff=(currentRoomId==="official");
     accMount.innerHTML=`<div id="adminAccordion"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);padding-bottom:4px;"><span id="adminAccordionTitle" style="font-size:12px;font-weight:bold;color:var(--tx);">${isOff?"⚙️ 公式ルーム設定":"⚙️ ルーム設定"}</span></div><div id="admGeneralSettingsGroup" style="display:flex;flex-direction:column;gap:8px;width:100%;"><div style="display:flex;align-items:center;justify-content:flex-start;gap:20px;flex-wrap:wrap;row-gap:8px;"><label class="toggle-switch"><input type="checkbox" id="admStopJoin"><span class="toggle-slider"></span><span class="toggle-label">新規制限</span></label>${isOff?`<label class="toggle-switch"><input type="checkbox" id="admStopLurk"><span class="toggle-slider"></span><span class="toggle-label" style="color:#38bdf8;">👀 覗き見禁止</span></label>`:''}</div></div><div style="display:flex;gap:6px;align-items:center;width:100%;"><button class="btn" id="admMembersToggleBtn" style="background:var(--s2);border:1px solid var(--bd);color:var(--tx);font-size:10px;height:26px;flex:1;font-weight:bold;border-radius:4px;">👥 メンバー管理</button></div><div id="admClearChatContainer" style="display:none;width:100%;margin-top:2px;"><button class="btn" id="admClearChatBtn" style="background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.4);color:#fda4af;font-size:10px;height:26px;width:100%;font-weight:bold;border-radius:4px;">🗑️ チャット履歴を全消去（部屋は維持）</button></div><div id="admDestroyRoomContainer" style="display:none;width:100%;margin-top:2px;"><button class="btn" id="admDestroyRoomBtn" style="background:rgba(244,63,94,0.2);border:1px solid rgba(244,63,94,0.5);color:#fda4af;font-size:10px;height:26px;width:100%;font-weight:bold;border-radius:4px;">🗑️ ルームを解散して完全に消去</button></div><div id="admMembersDrawer" style="display:none;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.03);padding-top:6px;width:100%;"><div><label style="font-size:9.5px;font-weight:bold;color:var(--mu);display:block;margin-bottom:2px;">📋 事前承認トリップ追加 (6文字 / ◆不要)</label><div style="display:flex;gap:5px;position:relative;"><input type="text" id="admTripInput" class="inp" placeholder="例: ◆7Xm2Qp" maxlength="12" autocomplete="off" style="height:26px;font-size:11px;width:140px;padding:2px 22px 2px 6px;"><button id="admTripClearBtn" style="position:absolute;left:115px;top:3px;background:none;border:none;color:var(--mu);font-size:13px;font-weight:bold;cursor:pointer;padding:2px 4px;" title="クリア">×</button><button class="btn" id="admTripAddBtn" style="background:#334155;color:#fff;font-size:10px;height:26px;width:44px;font-weight:bold;border-radius:4px;">追加</button></div><div id="admTripList" style="background:var(--s2);border:1px solid var(--bd);border-radius:5px;max-height:90px;overflow-y:auto;padding:3px;font-size:10px;display:flex;flex-direction:column;gap:2px;margin-top:2px;"></div></div><div><label style="font-size:9.5px;font-weight:bold;color:var(--mu);display:block;margin-bottom:2px;">🚫 追放（BAN）リスト</label><div id="admBanList" style="background:var(--s2);border:1px solid var(--bd);border-radius:5px;max-height:90px;overflow-y:auto;padding:3px;font-size:10px;display:flex;flex-direction:column;gap:3px;"></div></div></div></div>`;
@@ -912,7 +1041,7 @@ function bindAdminUIListeners(){
   if($("admStopLurk"))$("admStopLurk").addEventListener("change",()=>{if(db&&currentRoomId==="official"&&checkIsGlobalAdmin()){const c=$("admStopLurk").checked;db.ref(`settings/official/lurkDisabled`).set(c).catch(()=>{$("admStopLurk").checked=!c;});}});
   if($("admDestroyRoomBtn"))$("admDestroyRoomBtn").addEventListener("click",e=>{e.preventDefault();if(!hasCurrentRoomAdminPower()||currentRoomId==="official"||currentRoomMeta.isDm)return;customConfirm("ルーム解散","このルームを完全に解散しますか？\nすべてのチャット履歴が消去されます。","解散する","キャンセル",true).then(async ok=>{if(!ok||!db||!currentRoomId||currentRoomId==="official")return;try{const r=currentRoomId,u={};u[`chat/${r}`]=null;u[`presence/${r}`]=null;u[`settings/${r}`]=null;u[`banlist/${r}`]=null;await db.ref().update(u);doExit(false,false);}catch(err){}});});
   if($("admClearChatBtn"))$("admClearChatBtn").addEventListener("click",e=>{e.preventDefault();if(!hasCurrentRoomAdminPower())return;customConfirm("チャット履歴全消去","このルームのチャット履歴をすべて消去しますか？\n（ルーム自体とメンバーは維持されます）","消去する","キャンセル",true).then(async ok=>{if(ok)await clearAllMessages();});});
-  if($("admMembersToggleBtn")&&$("admMembersDrawer"))$("admMembersToggleBtn").addEventListener("click",e=>{e.preventDefault();const d=$("admMembersDrawer"),wb=isAtBottomNear();d.style.display=d.style.display==="flex"?"none":"flex";if(wb)snapToBottom(true);updateJumpBtns();});
+  if($("admMembersToggleBtn")&&$("admMembersDrawer"))$("admMembersToggleBtn").addEventListener("click",e=>{e.preventDefault();const d=$("admMembersDrawer"),wb=isAtBottomNear(35);d.style.display=d.style.display==="flex"?"none":"flex";if(wb)snapToBottom(true);updateJumpBtns();});
   if($("admTripClearBtn")&&$("admTripInput"))$("admTripClearBtn").addEventListener("click",e=>{e.preventDefault();$("admTripInput").value="";$("admTripInput").focus();});
   if($("admTripAddBtn"))$("admTripAddBtn").addEventListener("click",async e=>{
     e.preventDefault();if(!hasCurrentRoomAdminPower())return;const rawVal=extractTripCode($("admTripInput").value);if(!rawVal||rawVal.length!==6){showToast("⚠️ 6桁のトリップを入力してください");return;}
@@ -925,34 +1054,51 @@ let fallbackIntervalId=null;
 function startSmartAutoExitChecker(){if(fallbackIntervalId)clearInterval(fallbackIntervalId);fallbackIntervalId=setInterval(checkAndTriggerExactAutoExit,1000);}
 function stopSmartAutoExitChecker(){if(fallbackIntervalId){clearInterval(fallbackIntervalId);fallbackIntervalId=null;}}
 function pruneOldMessages(){if(!D.tli)return;while(D.tli.children.length>MAX_CHAT_LOGS){const f=D.tli.firstElementChild;if(!f)break;const mid=f.dataset.mid;if(mid){renderedMwNodes.delete(mid);displayedMsgIds.delete(mid);unreadMsgIds.delete(mid);}f.remove();}}
-function removeMessageElementWithAnim(mid){
-  const el=renderedMwNodes.get(mid);if(!el)return;const wb=isAtBottomNear(150),pst=D.tl?D.tl.scrollTop:0,psh=D.tl?D.tl.scrollHeight:0;
-  el.classList.add("msg-deleting");displayedMsgIds.delete(mid);processingMsgIds.delete(mid);unreadMsgIds.delete(mid);
+function removeMessageElementWithAnim(mid,instant=false){
+  const el=renderedMwNodes.get(mid);if(!el)return;
+  const wb=isAtBottomNear(35),pst=D.tl?D.tl.scrollTop:0,psh=D.tl?D.tl.scrollHeight:0;
+  displayedMsgIds.delete(mid);processingMsgIds.delete(mid);unreadMsgIds.delete(mid);
+  if(instant){
+    if(el.parentNode)el.remove();
+    renderedMwNodes.delete(mid);updateUnreadBadge();updateJumpBtns();
+    if(wb)snapToBottom(true);
+    return;
+  }
+  el.classList.add("msg-deleting");
   setTimeout(()=>{if(el.parentNode)el.remove();renderedMwNodes.delete(mid);updateUnreadBadge();updateJumpBtns();if(wb)snapToBottom(true);else if(D.tl){const hd=psh-D.tl.scrollHeight;if(hd>0&&el.offsetTop<pst)D.tl.scrollTop=Math.max(0,pst-hd);}},250);
 }
 let isDiffSyncing=false;
 async function syncIncrementalDiff(){
   if(!isJoined||!currentRoomId||!db||isDiffSyncing||isFirstLoad)return;isDiffSyncing=true;
   try{
-    db.goOnline();const roomId=currentRoomId,tasks=[db.ref(`settings/${roomId}`).once("value"),db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value"),syncServerOffset(),db.ref(`presence/${roomId}`).once("value")];
+    db.goOnline();const roomId=currentRoomId;
+    const tasks=[db.ref(`settings/${roomId}`).once("value"),db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value"),syncServerOffset(),db.ref(`presence/${roomId}`).once("value")];
     const results=await Promise.all(tasks),sVal=(results[0]&&results[0].val())||{},chatSnap=results[1],presSnap=results[3],sc=sVal.last_cleared_at||0;
     if(sc>localLastClearedTime){localLastClearedTime=sc;clearOldMessagesBefore(sc);latestDisplayedTs=sc;}
     if(presSnap){handlePresenceUpdate(presSnap.val()||{});checkAndTriggerExactAutoExit();}
     const serverMsgIdSet=new Set(),rawCandidates=[];
     chatSnap.forEach(c=>{const m=c.val();if(m){m.id=c.key;serverMsgIdSet.add(m.id);if(!displayedMsgIds.has(m.id)&&!processingMsgIds.has(m.id))rawCandidates.push(m);}});
-    Array.from(displayedMsgIds).forEach(mId=>{if(!serverMsgIdSet.has(mId)&&!mId.startsWith("local_"))removeMessageElementWithAnim(mId);});
+    const toRemove=Array.from(displayedMsgIds).filter(mId=>!serverMsgIdSet.has(mId)&&!mId.startsWith("local_"));
+    const instantDel=toRemove.length>=5;
+    toRemove.forEach(mId=>removeMessageElementWithAnim(mId,instantDel));
     if(rawCandidates.length>0){
       rawCandidates.forEach(m=>processingMsgIds.add(m.id));await Promise.all(rawCandidates.map(m=>decodeMsgPayload(m)));
-      rawCandidates.sort((a,b)=>(getMsgTime(a)-getMsgTime(b))||a.id.localeCompare(b.id));const isAtBottom=isAtBottomNear();
+      rawCandidates.sort((a,b)=>(getMsgTime(a)-getMsgTime(b))||a.id.localeCompare(b.id));
+      const wasAtBottom=(!document.hidden&&isAtBottomNear(35))||(document.hidden&&wasAtBottomBeforeHide);
+      const newIncomingIds=[];
       rawCandidates.forEach(m=>{
         processingMsgIds.delete(m.id);if(displayedMsgIds.has(m.id))return;
-        if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system")db.ref(`userDms/${myUid}/${currentRoomId}/unreadCount`).set(0).catch(()=>{});
         const el=cMsg(m,false);insertMessageInOrder(el);const msgTime=getMsgTime(m);if(msgTime>latestDisplayedTs)latestDisplayedTs=msgTime;
-        if(m.u!==myUid&&m.u!=="system"&&!m.sys&&!isAtBottom){unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}
+        const isSomeoneElses=(m.u!==myUid&&m.u!=="system"&&!m.sys);
+        if(isSomeoneElses){
+          if(wasAtBottom&&!document.hidden)newIncomingIds.push(m.id);
+          else{unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}
+        }
       });
-      pruneOldMessages();if(isEnteringRoom||isAtBottom||(document.activeElement===D.mi)){snapToBottom();unreadMsgIds.clear();}updateUnreadBadge();updateJumpBtns();
+      pruneOldMessages();
+      if(isEnteringRoom||(wasAtBottom&&!document.hidden)){snapToBottom(true);unreadMsgIds.clear();if(currentRoomMeta.isDm&&newIncomingIds.length>0)markDmMessagesAsRead(newIncomingIds);}
+      updateUnreadBadge();updateJumpBtns();
     }
-    lastSyncAt=getTrueTime();
   }catch(e){}finally{isDiffSyncing=false;}
 }
 function applyInstantPartnerName(newName){
@@ -969,34 +1115,51 @@ function applyInstantPartnerName(newName){
     if(db&&myUid&&currentRoomId)db.ref(`userDms/${myUid}/${currentRoomId}/partnerName`).set(newName).catch(()=>{});
   }
 }
-function handleScreenGeometryChange(){clampFloatingPlayerInScreen();if(zoomState.scale>1)clampZoomPositions();if(isJoined&&isAtBottomNear(250))snapToBottom(true);updateJumpBtns();}
+function handleScreenGeometryChange(){clampFloatingPlayerInScreen();if(zoomState.scale>1)clampZoomPositions();if(isJoined&&!document.hidden&&isAtBottomNear(35))snapToBottom(true);updateJumpBtns();}
 if(typeof window!=='undefined'){window.addEventListener("resize",handleScreenGeometryChange);window.addEventListener("orientationchange",()=>setTimeout(handleScreenGeometryChange,120));}
 function syncTabFromLocalStorage(){
   if(isExecutingExit||isExecutingAutoExit||isEnteringRoom)return;
   const lsFs=safeLS.get("nz_font_size")||"medium";if(lsFs!==curFontSize)setGlobalFontSize(lsFs);
   const lsCol=safeLS.get("nz_color")||"#f1f5f9",lsName=safeLS.get("nz_ni")||"";
   if(lsCol!==curColor||lsName!==myName)syncProfileValues();
-  const lsJ=safeLS.get("nz_is_joined")==="true",lsL=safeLS.get("nz_is_lurking")==="true",lsR=safeLS.get("nz_last_room_id")||"",lsP=safeLS.get("nz_last_room_pass")||"";
-  if(!lsJ&&!lsL){if(isJoined)doExit(false,true);return;}
-  if(lsR){
-    let dmMeta=null;try{const rm=safeLS.get("nz_last_dm_meta");if(rm)dmMeta=JSON.parse(rm);}catch(e){}
-    const curRaw=safeLS.get("nz_last_room_id");
-    if(!isJoined||isLurking!==lsL||(dmMeta&&dmMeta.isDm&&currentRoomId!==lsR)||(!dmMeta&&currentRoomMeta.isDm)){
-      joinRoom({roomId:lsR,roomPass:lsP,isLurk:lsL,isDm:!!(dmMeta&&dmMeta.isDm),isNezuoDm:!!(dmMeta&&dmMeta.isNezuoDm),partnerTrip:(dmMeta&&dmMeta.partnerTrip)||"",partnerName:(dmMeta&&dmMeta.partnerName)||"",targetUid:(dmMeta&&dmMeta.targetUid)||"",silent:true,isCrossTab:true});
-    }
-  }
 }
 if(typeof document!=='undefined'){
-  const triggerSyncAndCheck=()=>{
-    if(!document.hidden){unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;updateUnreadBadge();window.scrollTo(0,0);}
-    syncTabFromLocalStorage();
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){
+      if(isJoined){
+        wasAtBottomBeforeHide=isAtBottomNear(35);
+        stopSmartAutoExitChecker();
+      }
+      return;
+    }
+    window.scrollTo(0,0);syncTabFromLocalStorage();
+    if(!isJoined)return;
     const bt=Math.max(parseInt(safeLS.get("nz_session_start_time")||"0",10),parseInt(safeLS.get("nz_last_post_time")||"0",10),parseInt(safeLS.get("nz_last_lurk_time")||"0",10)),nowTrue=Date.now();
-    if(isJoined&&bt>0&&(nowTrue-bt>=AUTO_EXIT_MS)){if(isLurking)doExit(true,true);else triggerSelfAutoExit();return;}
-    if(isJoined){syncIncrementalDiff();checkAndTriggerExactAutoExit();}
-  };
-  document.addEventListener("visibilitychange",triggerSyncAndCheck);window.addEventListener("pageshow",triggerSyncAndCheck);window.addEventListener("focus",triggerSyncAndCheck);window.addEventListener("online",triggerSyncAndCheck);
+    if(!isCallingActive&&bt>0&&(nowTrue-bt>=AUTO_EXIT_MS)){
+      if(isLurking)doExit(true,true);else triggerSelfAutoExit();
+      return;
+    }
+    if(isLurking){myLastActiveTs=getTrueTime();safeLS.set("nz_last_lurk_time",Date.now().toString());}
+    if(wasAtBottomBeforeHide){
+      snapToBottom(true);
+      unreadMsgIds.clear();
+      document.title=originalDocumentTitle;
+      if(currentRoomMeta.isDm)markDmMessagesAsRead();
+    }
+    updateUnreadBadge();updateJumpBtns();
+    if(!isLurking)startSmartAutoExitChecker();
+    checkAndTriggerExactAutoExit();
+  });
+  window.addEventListener("pageshow",()=>{if(!document.hidden){window.scrollTo(0,0);syncTabFromLocalStorage();if(isJoined&&!isLurking)checkAndTriggerExactAutoExit();}});
+  window.addEventListener("focus",()=>{if(!document.hidden){window.scrollTo(0,0);syncTabFromLocalStorage();}});
+  window.addEventListener("online",()=>{if(isJoined)syncIncrementalDiff();});
 }
-function updateUnreadBadge(){if(!D.unreadBadge)return;const isAtB=isAtBottomNear(),c=isAtB?0:unreadMsgIds.size;if(isAtB){unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;}if(c>0){D.unreadBadge.textContent=c>99?"99+":c;D.unreadBadge.style.display="inline-flex";}else{D.unreadBadge.style.display="none";}}
+function updateUnreadBadge(){
+  if(!D.unreadBadge)return;
+  const c=unreadMsgIds.size;
+  if(c>0){D.unreadBadge.textContent=c>99?"99+":c;D.unreadBadge.style.display="inline-flex";}
+  else{D.unreadBadge.style.display="none";if(isJoined&&!document.hidden)document.title=originalDocumentTitle;}
+}
 function customConfirm(title,message,okText="OK",cancelText="キャンセル",isDanger=false){return new Promise(resolve=>{const mod=$("confirmMod"),t=$("confirmTitle"),msg=$("confirmMessage"),ok=$("confirmOkBtn"),ca=$("confirmCancelBtn");if(!mod){resolve(window.confirm(message));return;}t.textContent=title;msg.textContent=message;ok.textContent=okText;ca.textContent=cancelText;ok.style.background=isDanger?"var(--ro)":"#334155";mod.classList.add("show");const cl=res=>{mod.classList.remove("show");ok.removeEventListener("click",onOk);ca.removeEventListener("click",onCa);resolve(res);};function onOk(e){e.preventDefault();cl(true);}function onCa(e){e.preventDefault();cl(false);}ok.addEventListener("click",onOk);ca.addEventListener("click",onCa);});}
 const updateModalColorPreview=color=>{if(D.clrPrev){D.clrPrev.style.color=color;const cn=checkIsGlobalAdmin()?"👑 ねづお":(myName||"").trim();D.clrPrev.textContent=cn?`プレビュー: ${cn} ${myTrip||""}`:`プレビュー: ${myTrip||""}`;}};
 function clampZoomPositions(){if(!D.imgViewSrc||!D.zoomViewport)return;const vpW=D.zoomViewport.clientWidth||window.innerWidth,vpH=D.zoomViewport.clientHeight||window.innerHeight,natW=D.imgViewSrc.naturalWidth||vpW,natH=D.imgViewSrc.naturalHeight||vpH,ia=natW/natH,va=vpW/vpH;let rW,rH;if(ia>va){rW=vpW;rH=vpW/ia;}else{rH=vpH;rW=vpH*ia;}const maxX=Math.max(0,(rW*zoomState.scale-vpW)/2),maxY=Math.max(0,(rH*zoomState.scale-vpH)/2);if(zoomState.scale<=1){zoomState.posX=0;zoomState.posY=0;}else{zoomState.posX=Math.min(maxX,Math.max(-maxX,zoomState.posX));zoomState.posY=Math.min(maxY,Math.max(-maxY,zoomState.posY));}}
@@ -1023,7 +1186,7 @@ const syncProfileValues=async()=>{
   if(myTrip){if(tc)tc.style.display="flex";if(tp){const cn=isGlobalAdmin?"👑 ねづお":(myName||"").trim();tp.style.color="var(--usr-color)";tp.textContent=cn?`プレビュー: ${cn} ${myTrip}`:`プレビュー: ${myTrip}`;}}
   validateLobbyInputs();
 };
-let dmTrayRef=null,dmTrayUid="",cachedDmMap={};
+let dmTrayRef=null,dmTrayUid="",cachedDmMap={},lastDmTraySig="";
 function formatDmShortTime(ts){if(!ts||typeof ts!=="number")return"";const d=new Date(ts);if(isNaN(d.getTime()))return"";const now=new Date(getTrueTime()),pad=n=>String(n).padStart(2,"0"),hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`;if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate())return`今日 ${hm}`;return`${d.getMonth()+1}/${d.getDate()} ${hm}`;}
 function syncLobbyDmNameWatchers(dmsData){
   if(!db)return;
@@ -1037,23 +1200,34 @@ function syncLobbyDmNameWatchers(dmsData){
     ref.on("value",snap=>{const v=snap.val();if(v&&typeof v==="string"&&dmUserNamesCache[uid]!==v){dmUserNamesCache[uid]=v;renderDmTray(cachedDmMap);}});
   });
 }
-function initDmTrayListener(){if(!db||!myUid)return;if(dmTrayRef&&dmTrayUid===myUid)return;if(dmTrayRef){dmTrayRef.off();dmTrayRef=null;}dmTrayUid=myUid;cachedDmMap={};dmTrayRef=db.ref(`userDms/${myUid}`);dmTrayRef.on("value",snap=>{cachedDmMap=snap.val()||{};syncLobbyDmNameWatchers(cachedDmMap);renderDmTray(cachedDmMap);});}
+function initDmTrayListener(){if(!db||!myUid)return;if(dmTrayRef&&dmTrayUid===myUid)return;if(dmTrayRef){dmTrayRef.off();dmTrayRef=null;}dmTrayUid=myUid;cachedDmMap={};lastDmTraySig="";dmTrayRef=db.ref(`userDms/${myUid}`);dmTrayRef.on("value",snap=>{cachedDmMap=snap.val()||{};syncLobbyDmNameWatchers(cachedDmMap);renderDmTray(cachedDmMap);if(isJoined&&currentRoomMeta.isDm)markDmMessagesAsRead();});}
 function renderDmTray(dmsData){
-  const container=$("dmTrayList"),totalBadge=$("dmTotalUnreadBadge");if(!container)return;
-  const prevScrollTop=container.scrollTop,isGlobalAdmin=checkIsGlobalAdmin(),frag=document.createDocumentFragment();let totalUnread=0;
+  const container=$("dmTrayList");if(!container)return;
+  const isGlobalAdmin=checkIsGlobalAdmin();
+  const entries=Object.entries(dmsData||{}).filter(([rId,item])=>item&&(isGlobalAdmin||rId!==`dm_${myUid}`));
+  entries.sort((a,b)=>(b[1].lastTs||0)-(a[1].lastTs||0));
+  const sigParts=[isGlobalAdmin?"GA":"U"];
+  if(!isGlobalAdmin){const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null;sigParts.push(`N:${getDmUnreadCount(nd)}:${nd&&nd.lastTs||0}`);}
+  entries.forEach(([dmRoomId,item])=>{
+    const live=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])||"";
+    const dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(live||item.partnerName||item.partnerTrip||"相手");
+    sigParts.push(`${dmRoomId}:${dn}:${getDmUnreadCount(item)}:${item.lastTs||0}`);
+  });
+  const sig=sigParts.join("|");
+  if(sig===lastDmTraySig)return;
+  lastDmTraySig=sig;
+  const prevScrollTop=container.scrollTop,frag=document.createDocumentFragment();
   if(!isGlobalAdmin){
-    const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null,nu=nd?parseInt(nd.unreadCount||0,10):0;if(nu>0)totalUnread+=nu;
+    const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null,nu=getDmUnreadCount(nd);
     const nt=nd&&nd.lastTs?formatDmShortTime(nd.lastTs):"お問い合わせ・要望窓口",ar=document.createElement("div");
     ar.className="dm-tray-item"+(nu>0?" has-unread":"");
     ar.innerHTML=`<div class="dm-tray-left"><div class="dm-tray-title-row"><span class="dm-tray-name" style="color:#38bdf8;">👑 ねづお（管理者）</span>${nu>0?`<span class="dm-tray-badge">${nu>99?"99+":nu}</span>`:""}</div><span class="dm-tray-time">${escapeHtml(nt)}</span></div><div class="dm-tray-actions"><button class="btn dm-tray-btn" style="background:#0284c7;color:#fff;">🚀 開く</button></div>`;
     ar.addEventListener("click",()=>{const inp=($("lobbyName")?$("lobbyName").value.trim():"")||myName;if(!inp){showToast("⚠️ 名前を入力してください");if($("lobbyName"))$("lobbyName").focus();return;}joinRoom({roomId:nk,isDm:true,isNezuoDm:true,partnerName:"👑 ねづお",targetUid:GLOBAL_ADMIN_UID,isLurk:false});});
     frag.appendChild(ar);
   }
-  const entries=Object.entries(dmsData||{}).filter(([rId,item])=>item&&(isGlobalAdmin||rId!==`dm_${myUid}`));
-  entries.sort((a,b)=>(b[1].lastTs||0)-(a[1].lastTs||0));
   if(isGlobalAdmin&&entries.length===0){const em=document.createElement("div");em.style.cssText="font-size:10.5px;color:var(--mu);text-align:center;padding:10px;";em.textContent="受信・開通済みのDMはまだありません";frag.appendChild(em);}
   entries.forEach(([dmRoomId,item])=>{
-    const uc=parseInt(item.unreadCount||0,10);if(uc>0)totalUnread+=uc;
+    const uc=getDmUnreadCount(item);
     const row=document.createElement("div");row.className="dm-tray-item"+(uc>0?" has-unread":"");
     const livePartnerName=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])?dmUserNamesCache[item.targetUid]:"";
     const dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(livePartnerName||item.partnerName||item.partnerTrip||"相手");
@@ -1065,18 +1239,15 @@ function renderDmTray(dmsData){
     frag.appendChild(row);
   });
   container.innerHTML="";container.appendChild(frag);container.scrollTop=prevScrollTop;
-  if(totalBadge){if(totalUnread>0){totalBadge.textContent=totalUnread>99?"99+":totalUnread;totalBadge.style.display="inline-flex";}else{totalBadge.style.display="none";}}
-  if(!isJoined)document.title=totalUnread>0?`(${totalUnread}) ${originalDocumentTitle}`:originalDocumentTitle;
 }
 function buildPicker(container,selectedColor,btnClass,onSelect){if(!container)return;container.innerHTML="";COLORS.forEach(c=>{const btn=document.createElement("button");btn.className=btnClass;btn.style.backgroundColor=c.v;btn.dataset.color=c.v;btn.title=c.n;if(c.v===selectedColor)btn.classList.add("sel");btn.addEventListener("click",e=>{e.preventDefault();onSelect(c.v);});container.appendChild(btn);});}
 function switchScreen(state,rawRoomId="",isSilent=false){
   const logoTitle=$("logoTitle")||document.querySelector(".logo"),lobbyScr=$("lobbyScreen"),chatScr=$("chatScreen"),ibEl=$("ib"),lurkBar=$("lurkPromptBar");
-  safeLS.set("nz_current_screen",state);
   if($("adminAccordion"))$("adminAccordion").style.display="none";if($("admMembersDrawer"))$("admMembersDrawer").style.display="none";
   if(state==="chat"){
     if(lobbyScr)lobbyScr.style.display="none";if(chatScr)chatScr.style.display="flex";
     if($("exBtn")){$("exBtn").style.display="inline-flex";$("exBtn").textContent=(isLurking||currentRoomMeta.isDm)?"🚪 ロビーへ":"🚪 退出";}
-    if($("callToggleBtn")){$("callToggleBtn").style.display="inline-flex";$("callToggleBtn").textContent=isLurking?"🎧 聴くだけ通話":"📞 通話";}
+    if($("callToggleBtn"))$("callToggleBtn").style.display="inline-flex";
     if($("inviteBtn"))$("inviteBtn").style.display=(rawRoomId==="official"||currentRoomMeta.isDm)?"none":"inline-flex";
     if(currentRoomMeta.isDm){if($("pl"))$("pl").style.display="none";if($("pcnt"))$("pcnt").style.display="none";}
     let subText=rawRoomId;
@@ -1086,6 +1257,7 @@ function switchScreen(state,rawRoomId="",isSilent=false){
       if(logoTitle)logoTitle.innerHTML=`NEZUO CHAT<span class="sub-room" style="color:#38bdf8!important;border-color:rgba(56,189,248,0.3);">${escapeHtml(subText)} (閲覧中)</span>`;
       if(ibEl)ibEl.style.display="none";if(lurkBar){lurkBar.style.display="flex";if($("lurkInlineNameInput")){$("lurkInlineNameInput").value=myName||safeLS.get("nz_ni")||"";validateLobbyInputs();}}
     }else{if(logoTitle)logoTitle.innerHTML=`NEZUO CHAT<span class="sub-room">${escapeHtml(subText)}</span>`;if(ibEl)ibEl.style.display="flex";if(lurkBar)lurkBar.style.display="none";}
+    syncCallControlUI();
     injectAdminUIIfNeeded();
   }else{
     if(chatScr)chatScr.style.display="none";if(lobbyScr)lobbyScr.style.display="flex";
@@ -1132,7 +1304,7 @@ async function syncServerOffset(){if(!db)return;try{const s=await db.ref(".info/
 async function loadInitialRoomData(){
   if(!db||!isJoined||!currentRoomId)return;const roomId=currentRoomId,incomingQueue=[];let isInitialRenderDone=false;
   if(D.tl){D.tl.classList.add("instant-ready");D.tl.classList.remove("is-ready");}
-  if(directChatQuery)directChatQuery.off();
+  if(directChatQuery){directChatQuery.off();directChatQuery=null;}
   directChatQuery=db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS);
   directChatQuery.on("child_added",async c=>{const m=c.val();if(!m)return;m.id=c.key;if(!isInitialRenderDone)incomingQueue.push(m);else await syncSingleMessage(m);});
   directChatQuery.on("child_removed",c=>removeMessageElementWithAnim(c.key));
@@ -1142,13 +1314,21 @@ async function loadInitialRoomData(){
     const msgsMap=new Map();chatSnap.forEach(c=>{const m=c.val();if(m){m.id=c.key;msgsMap.set(m.id,m);}});incomingQueue.forEach(m=>{if(!msgsMap.has(m.id))msgsMap.set(m.id,m);});
     const resolvedMsgs=await Promise.all(Array.from(msgsMap.values()).map(m=>decodeMsgPayload(m)));
     resolvedMsgs.sort((a,b)=>(getMsgTime(a)-getMsgTime(b))||a.id.localeCompare(b.id));
-    const fragment=document.createDocumentFragment();let latestPartnerName="";
-    resolvedMsgs.forEach(m=>{if(displayedMsgIds.has(m.id))return;if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"&&m.u!==GLOBAL_ADMIN_UID&&m.n)latestPartnerName=m.n;const el=cMsg(m,false);fragment.appendChild(el);displayedMsgIds.add(m.id);renderedMwNodes.set(m.id,el);if(getMsgTime(m)>latestDisplayedTs)latestDisplayedTs=getMsgTime(m);});
+    const fragment=document.createDocumentFragment();let latestPartnerName="";const loadedOtherIds=[];
+    resolvedMsgs.forEach(m=>{
+      if(displayedMsgIds.has(m.id))return;
+      if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"){
+        if(m.u!==GLOBAL_ADMIN_UID&&m.n)latestPartnerName=m.n;
+        loadedOtherIds.push(m.id);
+      }
+      const el=cMsg(m,false);fragment.appendChild(el);displayedMsgIds.add(m.id);renderedMwNodes.set(m.id,el);if(getMsgTime(m)>latestDisplayedTs)latestDisplayedTs=getMsgTime(m);
+    });
     if(D.tli)D.tli.appendChild(fragment);pruneOldMessages();
     if(currentRoomMeta.isDm&&latestPartnerName&&!currentRoomMeta.partnerName)applyInstantPartnerName(latestPartnerName);
     snapToBottom(true);
+    if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
   }catch(e){console.error("initial load error:",e);}
-  finally{isInitialRenderDone=true;isFirstLoad=false;lastSyncAt=getTrueTime();if(incomingQueue.length>0){for(const m of incomingQueue){if(!displayedMsgIds.has(m.id))await syncSingleMessage(m);}incomingQueue.length=0;}snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),80);setTimeout(()=>{snapToBottom(true);isEnteringRoom=false;},300);if(D.tl){D.tl.classList.remove("instant-ready");D.tl.classList.add("is-ready");}}
+  finally{isInitialRenderDone=true;isFirstLoad=false;if(incomingQueue.length>0){for(const m of incomingQueue){if(!displayedMsgIds.has(m.id))await syncSingleMessage(m);}incomingQueue.length=0;}snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),80);setTimeout(()=>{snapToBottom(true);isEnteringRoom=false;if(currentRoomMeta.isDm)markDmMessagesAsRead();},300);if(D.tl){D.tl.classList.remove("instant-ready");D.tl.classList.add("is-ready");}}
 }
 function renderApprovedTripsList(trips){const el=$("admTripList");if(!el)return;el.innerHTML="";const entries=Object.entries(trips||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:9.5px;padding:2px;">事前承認トリップはありません</span>`;return;}entries.forEach(([uid,trip])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;";info.textContent=trip;const rmBtn=document.createElement("button");rmBtn.className="btn";rmBtn.style.cssText="background:#334155;color:#fff;font-size:9px;height:20px;padding:0 6px;border-radius:3px;font-weight:bold;";rmBtn.textContent="削除";rmBtn.addEventListener("click",()=>removeApprovedTrip(uid));row.appendChild(info);row.appendChild(rmBtn);el.appendChild(row);});}
 function removeApprovedTrip(uid){if(!db||!currentRoomId||!hasCurrentRoomAdminPower()||currentRoomMeta.isDm)return;const u={};u[`settings/${currentRoomId}/approvedUids/${uid}`]=null;u[`settings/${currentRoomId}/approvedTrips/${uid}`]=null;db.ref().update(u).catch(()=>{});}
@@ -1174,14 +1354,33 @@ async function setupFirebaseListeners(){
     renderApprovedTripsList(roomSettings.approvedTrips);const sc=val.last_cleared_at||0;if(sc&&sc>localLastClearedTime){localLastClearedTime=sc;clearOldMessagesBefore(sc);latestDisplayedTs=sc;}
     applyRoomSettingsUI();injectAdminUIIfNeeded();
   });
-  if(!currentRoomMeta.isDm)banListRef.on("value",snap=>renderBanList(snap.val()||{}));
+  if(!currentRoomMeta.isDm){
+    banListRef.on("value",snap=>{
+      const bans=snap.val()||{};
+      if(isJoined&&bans[myUid]){
+        showToast("⚠️ 管理者によりこの部屋から追放（BAN）されました",4000);
+        doExit(false,true);
+        return;
+      }
+      renderBanList(bans);
+    });
+  }
   if(!isLurking){
     myPresenceRef=db.ref(`presence/${currentRoomId}/${myUid}`);let hadPres=false;
     myPresenceRef.on("value",s=>{if(!isJoined||isExecutingAutoExit||isExecutingExit)return;if(s.exists()){hadPres=true;const v=s.val();if(v&&v.t){const ct=parseInt(v.t,10);if(!isNaN(ct)&&ct>0)myLastActiveTs=ct;}}else if(hadPres)doExit(true,false);});
-    startSmartAutoExitChecker();
   }
+  if(!document.hidden)startSmartAutoExitChecker();
 }
-function detachFirebaseListeners(){if(directChatQuery){directChatQuery.off();directChatQuery=null;}if(currentDmEntryRef){currentDmEntryRef.off();currentDmEntryRef=null;}if(partnerNameRef){partnerNameRef.off();partnerNameRef=null;}if(db&&currentRoomId){db.ref(`settings/${currentRoomId}`).off("value");db.ref(`banlist/${currentRoomId}`).off("value");}if(myPresenceRef){myPresenceRef.off("value");myPresenceRef=null;}if(presenceRef){presenceRef.off("value");presenceRef=null;}isFirebaseListenersBound=false;}
+function detachFirebaseListeners(){
+  if(directChatQuery){directChatQuery.off();directChatQuery=null;}
+  if(currentDmEntryRef){currentDmEntryRef.off();currentDmEntryRef=null;}
+  if(partnerNameRef){partnerNameRef.off();partnerNameRef=null;}
+  if(settingsRef){settingsRef.off();settingsRef=null;}
+  if(banListRef){banListRef.off();banListRef=null;}
+  if(myPresenceRef){myPresenceRef.off();myPresenceRef=null;}
+  if(presenceRef){presenceRef.off();presenceRef=null;}
+  isFirebaseListenersBound=false;
+}
 function applyRoomSettingsUI(){
   const bc=$("roomStatusBadges");if(bc){bc.innerHTML="";let c=0;if(roomSettings.newEntriesDisabled&&!currentRoomMeta.isDm){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:900;background:#64748b;color:#fff;padding:1.5px 5px;border-radius:3px;">🚫制限</span>`;c++;}if(currentRoomId==="official"&&roomSettings.lurkDisabled){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:900;background:#0284c7;color:#fff;padding:1.5px 5px;border-radius:3px;">👀禁止</span>`;c++;}bc.style.display=c>0?"flex":"none";}
   injectAdminUIIfNeeded();const hp=hasCurrentRoomAdminPower();
@@ -1197,8 +1396,14 @@ function sendMessage(){
   let text=rawText;if(pendingImageBase64)text=rawText?`${rawText}\n${pendingImageBase64}`:pendingImageBase64;
   const cid="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();resetImagePreview();
   const localTs=getTrueTime(),localId="local_"+cid,isGA=checkIsGlobalAdmin(),senderName=isGA?"👑 ねづお":(myName||safeLS.get("nz_ni")||"名無し");
-  pendingSendMap.set(cid,localId);const localEl=cMsg({id:localId,u:myUid,n:senderName,p:myTrip,c:isGA?"#38bdf8":curColor,m:text,t:localTs},true);localEl.classList.add("is-pending");insertMessageInOrder(localEl);pruneOldMessages();snapToBottom();unreadMsgIds.clear();updateUnreadBadge();updateJumpBtns();
-  const sendTimer=setTimeout(()=>{if(pendingSendMap.has(cid)){pendingSendMap.delete(cid);timedOutSendMap.set(cid,localId);const el=renderedMwNodes.get(localId);if(el){el.classList.remove("is-pending");el.classList.add("is-failed");const b=el.querySelector(".mb-bubble");if(b)b.innerHTML+=`<span style="color:var(--ro);font-size:10px;display:block;margin-top:2px;">⚠️ 送信タイムアウト。電波状況を確認してください</span>`;}}},8000);
+  pendingSendMap.set(cid,localId);const localEl=cMsg({id:localId,u:myUid,n:senderName,p:myTrip,c:isGA?"#38bdf8":curColor,m:text,t:localTs},true);localEl.classList.add("is-pending");insertMessageInOrder(localEl);pruneOldMessages();snapToBottom(true);unreadMsgIds.clear();updateUnreadBadge();updateJumpBtns();
+  const appendLocalFailMsg=(el,msgHtml)=>{
+    if(!el)return;el.classList.remove("is-pending");el.classList.add("is-failed");
+    const b=el.querySelector(".mb-bubble");if(b&&!b.querySelector(".local-err-note"))b.innerHTML+=`<span class="local-err-note" style="color:var(--ro);font-size:10px;display:block;margin-top:2px;">${msgHtml}</span>`;
+    const meta=el.querySelector(".bubble-meta");
+    if(meta&&!meta.querySelector(".local-del-btn")){const lb=document.createElement("button");lb.className="local-del-btn";lb.dataset.mid=localId;lb.title="画面から消去";lb.textContent="🗑";meta.appendChild(lb);}
+  };
+  const sendTimer=setTimeout(()=>{if(pendingSendMap.has(cid)){pendingSendMap.delete(cid);timedOutSendMap.set(cid,localId);appendLocalFailMsg(renderedMwNodes.get(localId),"⚠️ 送信タイムアウト。電波状況を確認してください");}},8000);
   (async()=>{
     try{
       const{uid}=await ensureAnonAuthAndTrip();if(!uid)throw new Error("認証未完了です");myUid=uid;
@@ -1207,54 +1412,97 @@ function sendMessage(){
       u[`presence/${currentRoomId}/${myUid}/t`]=postTs;
       if(currentRoomMeta.isDm&&currentRoomMeta.targetUid){
         const tUid=currentRoomMeta.targetUid;
-        u[`userDms/${myUid}/${currentRoomId}/lastTs`]=postTs;u[`userDms/${myUid}/${currentRoomId}/unreadCount`]=0;u[`userDms/${myUid}/${currentRoomId}/targetUid`]=tUid;
+        u[`userDms/${myUid}/${currentRoomId}/lastTs`]=postTs;u[`userDms/${myUid}/${currentRoomId}/targetUid`]=tUid;
         if(currentRoomMeta.partnerTrip)u[`userDms/${myUid}/${currentRoomId}/partnerTrip`]=currentRoomMeta.partnerTrip;if(currentRoomMeta.partnerName)u[`userDms/${myUid}/${currentRoomId}/partnerName`]=currentRoomMeta.partnerName;
-        u[`userDms/${tUid}/${currentRoomId}/lastTs`]=postTs;u[`userDms/${tUid}/${currentRoomId}/partnerName`]=senderName;u[`userDms/${tUid}/${currentRoomId}/partnerTrip`]=myTrip;u[`userDms/${tUid}/${currentRoomId}/targetUid`]=myUid;u[`userDms/${tUid}/${currentRoomId}/unreadCount`]=firebase.database.ServerValue.increment(1);
+        u[`userDms/${tUid}/${currentRoomId}/lastTs`]=postTs;u[`userDms/${tUid}/${currentRoomId}/partnerName`]=senderName;u[`userDms/${tUid}/${currentRoomId}/partnerTrip`]=myTrip;u[`userDms/${tUid}/${currentRoomId}/targetUid`]=myUid;
+        u[`userDms/${tUid}/${currentRoomId}/unreadIds/${newMsgKey}`]=true;
       }
       await db.ref().update(u);clearTimeout(sendTimer);
       const snap=await db.ref(`presence/${currentRoomId}/${myUid}/t`).once("value"),ct=parseInt(snap.val(),10);if(!isNaN(ct)&&ct>0)updateLastPostTime(ct);
-    }catch(e){clearTimeout(sendTimer);pendingSendMap.delete(cid);const el=renderedMwNodes.get(localId),r=e.code==="PERMISSION_DENIED"?"書き込み拒否":(e.message||"エラー");if(el){el.classList.remove("is-pending");el.classList.add("is-failed");const b=el.querySelector(".mb-bubble");if(b)b.innerHTML+=`<span style="color:var(--ro);font-size:10px;display:block;margin-top:2px;">⚠️ 送信失敗: ${escapeHtml(r)}</span>`;}}
+    }catch(e){clearTimeout(sendTimer);pendingSendMap.delete(cid);const r=e.code==="PERMISSION_DENIED"?"書き込み拒否":(e.message||"エラー");appendLocalFailMsg(renderedMwNodes.get(localId),`⚠️ 送信失敗: ${escapeHtml(r)}`);}
   })();
 }
+
+function buildDmRestoreMeta(lr,dmMetaRaw){
+  if(dmMetaRaw&&dmMetaRaw.isDm)return dmMetaRaw;
+  const cached=cachedDmMap[lr];
+  const isNez=!isTripPairDmId(lr);
+  let partnerTrip="";
+  if(!isNez&&myTrip){
+    const parts=lr.substring(3).split("_"),cm=myTrip.replace("◆","");
+    const other=parts.find(x=>x!==cm)||"";
+    if(other)partnerTrip="◆"+other;
+  }
+  return{
+    isDm:true,
+    isNezuoDm:isNez,
+    partnerTrip:(cached&&cached.partnerTrip)||partnerTrip,
+    partnerName:(cached&&cached.partnerName)||(isNez&&!checkIsGlobalAdmin()?"👑 ねづお":""),
+    targetUid:(cached&&cached.targetUid)||(isNez&&!checkIsGlobalAdmin()?GLOBAL_ADMIN_UID:"")
+  };
+}
+
 const initDirectDatabaseProcess=async()=>{
+  const ro=$("restoreOverlay");
   try{
-    if(db)db.goOnline();const offsetPromise=syncServerOffset().catch(()=>{});
+    if(db)db.goOnline();
     db.ref("settings/official/lurkDisabled").on("value",snap=>{const lb=$("btnLurkOfficial");if(lb)lb.style.display=snap.val()===true?"none":"block";});
     const wasJ=!inviteRoomId&&safeLS.get("nz_is_joined")==="true",wasL=!inviteRoomId&&safeLS.get("nz_is_lurking")==="true",lr=safeLS.get("nz_last_room_id")||"",lp=safeLS.get("nz_last_room_pass")||"",bt=Math.max(parseInt(safeLS.get("nz_session_start_time")||"0",10),parseInt(safeLS.get("nz_last_post_time")||"0",10),parseInt(safeLS.get("nz_last_lurk_time")||"0",10)),nt=Date.now();
     let dmMeta=null;try{const rm=safeLS.get("nz_last_dm_meta");if(rm)dmMeta=JSON.parse(rm);}catch(e){}
+
     if((wasJ||wasL)&&lr){
+      if(ro)ro.style.display="flex";
+      const offsetPromise=syncServerOffset().catch(()=>{});
+      const authRes=await ensureAnonAuthAndTrip();
       await offsetPromise;
-      if(wasL){
-        if(bt>0&&nt-bt<AUTO_EXIT_MS)joinRoom({roomId:lr,roomPass:"",isLurk:true,silent:true,isCrossTab:true});else doExit(true,true);
-      }else{
-        const sp=(lr==="official"||lr.startsWith("dm_"))?lr:await window.sha256(lr),snap=await db.ref(`presence/${sp}/${myUid}`).once("value").catch(()=>null),pv=snap&&snap.val(),pt=pv?parseInt(pv.t,10):0;
-        if(snap&&snap.exists()&&pt>0&&(getTrueTime()-pt<AUTO_EXIT_MS)){
-          joinRoom({roomId:lr,roomPass:lp,isDm:!!(dmMeta&&dmMeta.isDm)||lr.startsWith("dm_"),isNezuoDm:!!(dmMeta&&dmMeta.isNezuoDm),partnerTrip:(dmMeta&&dmMeta.partnerTrip)||"",partnerName:(dmMeta&&dmMeta.partnerName)||"",targetUid:(dmMeta&&dmMeta.targetUid)||"",silent:true,isCrossTab:true});
+
+      if(!authRes||!authRes.uid){
+        if(ro)ro.style.display="none";
+        showToast("⚠️ 通信状態が不安定なため再読み込みしてください",3500);
+      }else if(wasL){
+        if(bt>0&&nt-bt<AUTO_EXIT_MS){
+          await joinRoom({roomId:lr,roomPass:"",isLurk:true,silent:true,isCrossTab:true});
         }else{
-          if(snap&&snap.exists())await processAutoExitForUser(myUid,pv,sp).catch(()=>{});
-          doExit(true,true);
+          await doExit(true,true);
+        }
+      }else{
+        const normLr=(lr==="official"||lr.startsWith("dm_"))?lr:normalizeRoomKeyword(lr);
+        const sp=(lr==="official"||lr.startsWith("dm_"))?lr:await window.sha256(normLr);
+        const presRes=await db.ref(`presence/${sp}/${myUid}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null}));
+        if(!presRes.ok){
+          showToast("⚠️ 接続待機中... 電波を確認してください",3500);
+        }else{
+          const snap=presRes.snap,pv=snap&&snap.val(),pt=pv?parseInt(pv.t,10):0;
+          if(snap&&snap.exists()&&pt>0&&(getTrueTime()-pt<AUTO_EXIT_MS)){
+            const isDmR=(dmMeta&&dmMeta.isDm)||lr.startsWith("dm_");
+            const metaResolved=isDmR?buildDmRestoreMeta(lr,dmMeta):{isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
+            await joinRoom({roomId:lr,roomPass:lp,isDm:isDmR,isNezuoDm:metaResolved.isNezuoDm,partnerTrip:metaResolved.partnerTrip,partnerName:metaResolved.partnerName,targetUid:metaResolved.targetUid,silent:true,isCrossTab:true});
+          }else{
+            if(snap&&snap.exists())await processAutoExitForUser(myUid,pv,sp).catch(()=>{});
+            await doExit(true,true);
+          }
         }
       }
-    }else doExit(true,true);
-    validateLobbyInputs();await offsetPromise;broadcastTabSync("REQUEST_STATE");performHierarchicalCleanup();if(myUid)initDmTrayListener();
-  }catch(err){switchScreen("lobby");}
-  if(!isConnectedBound&&db){db.ref(".info/serverTimeOffset").on("value",s=>{serverTimeOffset=s.val()||0;isOffsetLoaded=true;});let hd=false;db.ref(".info/connected").on("value",s=>{if(s.val()===true){if(hd){syncIncrementalDiff();hd=false;}}else hd=true;});isConnectedBound=true;}
+      if(ro)ro.style.display="none";
+    }else{
+      await syncServerOffset().catch(()=>{});
+    }
+    validateLobbyInputs();performHierarchicalCleanup();if(myUid)initDmTrayListener();
+  }catch(err){if(ro)ro.style.display="none";switchScreen("lobby");}
+  if(!isConnectedBound&&db){
+    db.ref(".info/serverTimeOffset").on("value",s=>{serverTimeOffset=s.val()||0;isOffsetLoaded=true;});
+    let hadDisconnect=false;
+    db.ref(".info/connected").on("value",s=>{
+      if(s.val()===true){
+        if(hadDisconnect){hadDisconnect=false;if(isJoined)syncIncrementalDiff();}
+      }else hadDisconnect=true;
+    });
+    isConnectedBound=true;
+  }
 };
 function handleCrossTabSync(data){
-  if(!data||data.senderTabId===tabSyncId)return;const nt=Date.now();
-  if(data.action==="REQUEST_STATE"){
-    if(isJoined&&myLastActiveTs>0&&(nt-myLastActiveTs<AUTO_EXIT_MS)){
-      broadcastTabSync("RESPOND_STATE",{isJoined:true,isLurking,roomId:safeLS.get("nz_last_room_id")||"official",roomPass:safeLS.get("nz_last_room_pass")||"",dmMeta:currentRoomMeta.isDm?currentRoomMeta:null,ts:myLastActiveTs});
-    }else broadcastTabSync("RESPOND_STATE",{isJoined:false,isLurking:false,screen:"lobby",ts:nt});
-  }else if(data.action==="RESPOND_STATE"){
-    const{isJoined:rj,isLurking:rl,roomId,roomPass,dmMeta,ts:rt}=data.payload||{};
-    if(rj&&roomId&&rt&&(nt-rt<AUTO_EXIT_MS)){
-      if(!isJoined||safeLS.get("nz_last_room_id")!==roomId||isLurking!==!!rl){
-        syncProfileValues();setGlobalFontSize(safeLS.get("nz_font_size")||"medium");
-        joinRoom({roomId,roomPass:roomPass||"",isLurk:!!rl,isDm:!!(dmMeta&&dmMeta.isDm),isNezuoDm:!!(dmMeta&&dmMeta.isNezuoDm),partnerTrip:(dmMeta&&dmMeta.partnerTrip)||"",partnerName:(dmMeta&&dmMeta.partnerName)||"",targetUid:(dmMeta&&dmMeta.targetUid)||"",silent:true,isCrossTab:true});
-      }
-    }else if(!rj&&isJoined)doExit(false,true);
-  }else if(data.action==="ROOM_JOIN"){
+  if(!data||data.senderTabId===tabSyncId)return;
+  if(data.action==="ROOM_JOIN"){
     const{roomId,roomPass,isLurking:rl,dmMeta}=data.payload||{};
     if(roomId&&(!isJoined||safeLS.get("nz_last_room_id")!==roomId||isLurking!==!!rl)){
       syncProfileValues();setGlobalFontSize(safeLS.get("nz_font_size")||"medium");
@@ -1269,7 +1517,6 @@ window.addEventListener("storage",e=>{
   if(e.key==="nz_tab_broadcast"&&e.newValue){try{handleCrossTabSync(JSON.parse(e.newValue));}catch(err){}}
   if(e.key==="nz_font_size"&&e.newValue)setGlobalFontSize(e.newValue);
   if((e.key==="nz_color"||e.key==="nz_ni"))syncProfileValues();
-  if(e.key==="nz_current_screen"&&e.newValue==="lobby"&&isJoined)doExit(false,true);
 });
 async function joinRoom(options={}){
   if(isEnteringRoom)return;if(!db){alert("データベースが準備できていません。");return;}validateLobbyInputs();
@@ -1281,10 +1528,13 @@ async function joinRoom(options={}){
   isEnteringRoom=true;
   try{
     const authRes=await ensureAnonAuthAndTrip();if(!authRes||!authRes.uid||!authRes.trip){isEnteringRoom=false;showToast("🔄 回線を準備しています... もう一度お試しください");return;}
-    myUid=authRes.uid;myTrip=authRes.trip;let safeRoomPath=(!isOfficialTarget&&!isDmTarget)?await window.sha256(lobbyRoomId):lobbyRoomId;
+    myUid=authRes.uid;myTrip=authRes.trip;
+    const normRoomId=(!isOfficialTarget&&!isDmTarget)?normalizeRoomKeyword(lobbyRoomId):lobbyRoomId;
+    const normRoomPass=(!isOfficialTarget&&!isDmTarget)?normalizeRoomKeyword(lobbyRoomPass):lobbyRoomPass;
+    let safeRoomPath=(!isOfficialTarget&&!isDmTarget)?await window.sha256(normRoomId):lobbyRoomId;
     if(isDmTarget&&!options.isNezuoDm&&isTripPairDmId(lobbyRoomId)){const parts=lobbyRoomId.substring(3).split("_"),cm=myTrip.replace("◆","");if(parts.length===2&&!parts.includes(cm)){isEnteringRoom=false;alert("このDMルームへの入室権限がありません。");return;}}
     if(!options.silent&&!options.isCrossTab&&(myName.trim().length>0||checkIsGlobalAdmin()))syncMyUserName(myName);
-    await cleanupExpiredMembersBeforeJoin(safeRoomPath,lobbyRoomPass);
+    await cleanupExpiredMembersBeforeJoin(safeRoomPath,normRoomPass);
     if(!isLurkTarget&&!isDmTarget){
       const ni=normalizeNameForCompare(myName);
       try{const pSnap=await db.ref(`presence/${safeRoomPath}`).once("value"),pv=pSnap.val()||{},nowT=getTrueTime();if(Object.entries(pv).some(([pUid,u])=>pUid!==myUid&&u&&parseInt(u.t,10)&&nowT-parseInt(u.t,10)<AUTO_EXIT_MS&&normalizeNameForCompare(u.n)===ni)){isEnteringRoom=false;showToast("⚠️ この部屋にはすでに同じ名前の人がいます。別の名前にしてください");if($("lobbyName"))$("lobbyName").focus();return;}}catch(e){}
@@ -1309,13 +1559,14 @@ async function joinRoom(options={}){
     const initPartnerName=(tUidResolved===GLOBAL_ADMIN_UID)?"👑 ねづお":((tUidResolved&&dmUserNamesCache[tUidResolved])||options.partnerName||"");
     currentRoomMeta={isDm:isDmTarget,isNezuoDm:isNezuoDmFlag,partnerTrip:options.partnerTrip||"",partnerName:initPartnerName,targetUid:tUidResolved};
     switchScreen("chat",lobbyRoomId,options.silent);detachFirebaseListeners();clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
-    isFirstLoad=true;currentRoomId=safeRoomPath;currentRoomPass=lobbyRoomPass;activeKey=isOfficialTarget?null:(isDmTarget?await E2EE.deriveKey(safeRoomPath):await E2EE.deriveKey(lobbyRoomPass));isJoined=true;
+    isFirstLoad=true;currentRoomId=safeRoomPath;currentRoomPass=normRoomPass;activeKey=isOfficialTarget?null:(isDmTarget?await E2EE.deriveKey(safeRoomPath):await E2EE.deriveKey(normRoomPass));isJoined=true;
     if(isLurking){safeLS.set("nz_is_lurking","true");safeLS.remove("nz_is_joined");safeLS.remove("nz_last_dm_meta");safeLS.set("nz_last_room_id",lobbyRoomId);safeLS.set("nz_last_lurk_time",Date.now().toString());myLastActiveTs=getTrueTime();}
-    else{safeLS.remove("nz_is_lurking");safeLS.set("nz_is_joined","true");safeLS.set("nz_last_room_id",lobbyRoomId);safeLS.set("nz_last_room_pass",lobbyRoomPass);safeLS.set("nz_current_room_id",currentRoomId);if(isDmTarget)safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));else safeLS.remove("nz_last_dm_meta");}
+    else{safeLS.remove("nz_is_lurking");safeLS.set("nz_is_joined","true");safeLS.set("nz_last_room_id",lobbyRoomId);safeLS.set("nz_last_room_pass",normRoomPass);safeLS.set("nz_current_room_id",currentRoomId);if(isDmTarget)safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));else safeLS.remove("nz_last_dm_meta");}
     await syncServerOffset();const isGA=checkIsGlobalAdmin(),cleanName=isGA?"👑 ねづお":myName;
-    if(isDmTarget){const du={unreadCount:0};if(!cachedDmMap[currentRoomId]||!cachedDmMap[currentRoomId].lastTs)du.lastTs=firebase.database.ServerValue.TIMESTAMP;if(currentRoomMeta.targetUid)du.targetUid=currentRoomMeta.targetUid;if(currentRoomMeta.partnerTrip)du.partnerTrip=currentRoomMeta.partnerTrip;if(currentRoomMeta.partnerName)du.partnerName=currentRoomMeta.partnerName;db.ref(`userDms/${myUid}/${currentRoomId}`).update(du).catch(()=>{});}
+    if(isDmTarget){const du={};if(!cachedDmMap[currentRoomId]||!cachedDmMap[currentRoomId].lastTs)du.lastTs=firebase.database.ServerValue.TIMESTAMP;if(currentRoomMeta.targetUid)du.targetUid=currentRoomMeta.targetUid;if(currentRoomMeta.partnerTrip)du.partnerTrip=currentRoomMeta.partnerTrip;if(currentRoomMeta.partnerName)du.partnerName=currentRoomMeta.partnerName;if(Object.keys(du).length>0)db.ref(`userDms/${myUid}/${currentRoomId}`).update(du).catch(()=>{});}
     if(!isLurking){
-      const jTs=firebase.database.ServerValue.TIMESTAMP,u={};u[`presence/${currentRoomId}/${myUid}`]={n:cleanName,p:myTrip,c:isGA?"#38bdf8":curColor,t:jTs};
+      const initCallMode=isCallingActive?myCallMode:"none",initCallMuted=isCallingActive?isMicMuted:false;
+      const jTs=firebase.database.ServerValue.TIMESTAMP,u={};u[`presence/${currentRoomId}/${myUid}`]={n:cleanName,p:myTrip,c:isGA?"#38bdf8":curColor,t:jTs,callMode:initCallMode,isMuted:initCallMuted};
       if(!isDmTarget&&!options.silent&&!options.isCrossTab&&!alreadyPresentInRoom){
         const encE=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" が入室しました");u[`chat/${currentRoomId}/sys_enter_${myUid}_${Date.now()}`]={u:"system",c:"#f43f5e",d:encE,t:jTs,sys:true};
         if(isNewRoom&&!isOfficialTarget){const encC=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" がルームを作成しました");u[`chat/${currentRoomId}/sys_create_${safeRoomPath}_${Date.now()-10}`]={u:"system",c:"#f43f5e",d:encC,t:jTs,sys:true};}
@@ -1323,7 +1574,7 @@ async function joinRoom(options={}){
       try{await db.ref().update(u);const snap=await db.ref(`presence/${currentRoomId}/${myUid}/t`).once("value"),dbT=parseInt(snap.val(),10),ct=(!isNaN(dbT)&&dbT>0)?dbT:getTrueTime();updateSessionStartTime(ct);updateLastPostTime(ct);}catch(err){updateSessionStartTime(getTrueTime());updateLastPostTime(getTrueTime());}
     }
     setupFirebaseListeners();applyRoomSettingsUI();
-    if(!options.isCrossTab)broadcastTabSync("ROOM_JOIN",{roomId:lobbyRoomId,roomPass:lobbyRoomPass,isLurking:isLurkTarget,dmMeta:isDmTarget?currentRoomMeta:null});
+    if(!options.isCrossTab)broadcastTabSync("ROOM_JOIN",{roomId:lobbyRoomId,roomPass:normRoomPass,isLurking:isLurkTarget,dmMeta:isDmTarget?currentRoomMeta:null});
     if(isLurking||isDmTarget){requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),60);}
   }catch(e){console.error("joinRoom fatal error:",e);isEnteringRoom=false;showToast("⚠️ 入室に失敗しました。再試行してください");switchScreen("lobby");}
 }
@@ -1332,7 +1583,7 @@ async function handleSelectedImageFile(file){if(!file)return;if(file.size>20*102
 function initApp(){
   D={joinBtn:$("btnJoin"),sdBtn:$("sdBtn"),ib:$("ib"),exBtn:$("exBtn"),clrBtn:$("clrBtn"),fixedPlayer:$("fixedPlayer"),playerCloseBtn:$("playerCloseBtn"),playerContent:$("playerContent"),tl:$("tl"),tli:$("tl-inner"),unreadBadge:$("unreadBadge"),jumpUpBtn:$("jumpUpBtn"),jumpDownBtn:$("jumpDownBtn"),clrMsgBtn:$("clrMsgBtn"),clrmod:$("clrmod"),imgViewMod:$("imgViewMod"),imgViewSrc:$("imgViewSrc"),imgViewCloseBtn:$("imgViewCloseBtn"),clrCancel:$("clrCancel"),clrOk:$("clrOk"),clrPick2:$("clrPick2"),clrPrev:$("clrPrev"),pcnt:$("pcnt"),pl:$("pl"),mi:$("mi"),clrDot:$("clrDot"),imgFileInput:$("imgFileInput"),imgUploadBtn:$("imgUploadBtn"),imgPreviewArea:$("imgPreviewArea"),imgPreviewThumb:$("imgPreviewThumb"),imgPreviewInfo:$("imgPreviewInfo"),imgPreviewCancelBtn:$("imgPreviewCancelBtn"),zoomViewport:$("zoomViewport")};
   if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
-  if(typeof ResizeObserver!=='undefined'&&D.tli)new ResizeObserver(()=>{if(isEnteringRoom||isAtBottomNear(200)||(document.activeElement===D.mi))snapToBottom();}).observe(D.tli);
+  if(typeof ResizeObserver!=='undefined'&&D.tli)new ResizeObserver(()=>{if(isEnteringRoom||(!document.hidden&&isAtBottomNear(35)))snapToBottom(true);}).observe(D.tli);
   const pHeader=$("playerHeader");
   if(pHeader&&D.fixedPlayer){
     const onDS=e=>{if(e.target.closest(".p-act-btn"))return;playerDrag.isDragging=true;const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY,r=D.fixedPlayer.getBoundingClientRect();playerDrag.startX=px;playerDrag.startY=py;playerDrag.initialLeft=r.left;playerDrag.initialTop=r.top;},onDM=e=>{if(!playerDrag.isDragging)return;e.preventDefault();const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY;D.fixedPlayer.style.left=Math.min(Math.max(0,playerDrag.initialLeft+(px-playerDrag.startX)),Math.max(0,window.innerWidth-D.fixedPlayer.offsetWidth))+"px";D.fixedPlayer.style.top=Math.min(Math.max(0,playerDrag.initialTop+(py-playerDrag.startY)),Math.max(0,window.innerHeight-D.fixedPlayer.offsetHeight))+"px";},onDE=()=>{playerDrag.isDragging=false;clampFloatingPlayerInScreen();};
@@ -1361,7 +1612,7 @@ function initApp(){
   if($("callStartListenerBtn"))$("callStartListenerBtn").addEventListener("click",()=>{if($("callStartMod"))$("callStartMod").classList.remove("show");startSkyWayCall("listener");});
   if($("callEndBtn"))$("callEndBtn").addEventListener("click",leaveSkyWayCall);
   if($("callModeSwitchBtn"))$("callModeSwitchBtn").addEventListener("click",toggleCallRoleWithConfirm);
-  if($("callMicBtn"))$("callMicBtn").addEventListener("click",()=>{if(!localAudioStream||myCallMode!=="speaker")return;isMicMuted=!isMicMuted;localAudioStream.track.enabled=!isMicMuted;$("callMicBtn").textContent=isMicMuted?"🔇 ミュート中":"🎤 マイクON";$("callMicBtn").classList.toggle("active",isMicMuted);syncCallStatusToFirebase("speaker",isMicMuted);});
+  if($("callMicBtn"))$("callMicBtn").addEventListener("click",()=>{if(!localAudioStream||myCallMode!=="speaker")return;isMicMuted=!isMicMuted;localAudioStream.track.enabled=!isMicMuted;syncCallControlUI();syncCallStatusToFirebase("speaker",isMicMuted);});
   if($("btnUpgradeToJoin"))$("btnUpgradeToJoin").addEventListener("click",async()=>{
     const inp=$("lurkInlineNameInput"),val=inp?inp.value.trim().replace(/◆/g,""):"";if(!val){showToast("⚠️ 名前を入力してください");if(inp)inp.focus();return;}
     if(!checkIsGlobalAdmin()&&isReservedAdminName(val)){showToast("⚠️ その名前は管理者専用のため使用できません");if(inp)inp.focus();return;}
@@ -1381,20 +1632,25 @@ function initApp(){
   if(D.tl)D.tl.addEventListener("click",e=>{
     const imgEl=e.target.closest(".safe-img-click");if(imgEl&&imgEl.dataset.url){e.preventDefault();if(D.imgViewMod&&D.imgViewSrc){D.imgViewSrc.src=imgEl.dataset.url;resetZoom(false);D.imgViewMod.classList.add("show");}return;}
     const pb=e.target.closest(".safe-player-click");if(pb&&pb.dataset.url&&pb.dataset.type){e.preventDefault();openFloatingPlayer(pb.dataset.url,pb.dataset.type);return;}
-    const dbBtn=e.target.closest(".msg-del-btn");if(dbBtn){e.preventDefault();const mid=dbBtn.dataset.mid;if(!mid||!db||!currentRoomId)return;customConfirm("メッセージ削除","この発言を削除しますか？\n相手の画面からもリアルタイムで消去されます。","削除","キャンセル",true).then(ok=>{if(ok){removeMessageElementWithAnim(mid);db.ref(`chat/${currentRoomId}/${mid}`).remove().catch(()=>showToast("⚠️ 削除に失敗しました"));}});}
+    const ldbBtn=e.target.closest(".local-del-btn");if(ldbBtn){e.preventDefault();const lmid=ldbBtn.dataset.mid;if(lmid)removeMessageElementWithAnim(lmid);return;}
+    const dbBtn=e.target.closest(".msg-del-btn");if(dbBtn){e.preventDefault();const mid=dbBtn.dataset.mid;if(!mid||!db||!currentRoomId)return;customConfirm("メッセージ削除","この発言を削除しますか？\n相手の画面からもリアルタイムで消去されます。","削除","キャンセル",true).then(ok=>{if(ok){removeMessageElementWithAnim(mid);const u={};u[`chat/${currentRoomId}/${mid}`]=null;if(currentRoomMeta.isDm&&currentRoomMeta.targetUid)u[`userDms/${currentRoomMeta.targetUid}/${currentRoomId}/unreadIds/${mid}`]=null;db.ref().update(u).catch(()=>showToast("⚠️ 削除に失敗しました"));}});}
   });
   if(D.mi){
     D.mi.addEventListener("compositionstart",()=>{isComposingInput=true;});D.mi.addEventListener("compositionend",()=>{isComposingInput=false;});
-    D.mi.addEventListener("input",()=>{updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";if(isAtBottomNear(200))snapToBottom();});
+    D.mi.addEventListener("input",()=>{updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";if(isAtBottomNear(35))snapToBottom(true);});
     D.mi.addEventListener("focus",ensureFocusSnap);D.mi.addEventListener("blur",()=>{setTimeout(()=>{window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;},80);});
-    D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCode===229)return;if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
+D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCode===229)return;if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
   }
-  if(typeof window!=='undefined'&&window.visualViewport){const appEl=$("app"),onVR=()=>{if(!appEl)return;const isKb=window.visualViewport.height<window.innerHeight*0.78;document.body.classList.toggle("keyboard-open",isKb);appEl.style.height=isKb?(window.visualViewport.height+"px"):"100%";window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;if(isJoined)ensureFocusSnap();handleScreenGeometryChange();};window.visualViewport.addEventListener('resize',onVR);onVR();}
+  if(typeof window!=='undefined'&&window.visualViewport){const appEl=$("app"),onVR=()=>{if(!appEl)return;const wasAtB=isAtBottomNear(120),isKb=window.visualViewport.height<window.innerHeight*0.78;document.body.classList.toggle("keyboard-open",isKb);appEl.style.height=isKb?(window.visualViewport.height+"px"):"100%";window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;if(isJoined&&wasAtB)ensureFocusSnap();handleScreenGeometryChange();};window.visualViewport.addEventListener('resize',onVR);onVR();}
   if($("lobbyScreen")){$("lobbyScreen").addEventListener("focusin",e=>{if(e.target&&(e.target.tagName==="INPUT")&&window.innerHeight<=500)setTimeout(()=>{try{e.target.scrollIntoView({behavior:"smooth",block:"center"});}catch(err){}},250);});$("lobbyScreen").addEventListener("focusout",()=>{setTimeout(()=>window.scrollTo(0,0),80);});}
   if(D.clrMsgBtn&&D.mi)D.clrMsgBtn.addEventListener("click",e=>{e.preventDefault();D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();});
-  if(D.tl)D.tl.addEventListener("scroll",()=>{if(isAtBottomNear()){unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;updateUnreadBadge();}updateJumpBtns();});
+  if(D.tl)D.tl.addEventListener("scroll",()=>{
+    if(isJoined&&isLurking){myLastActiveTs=getTrueTime();safeLS.set("nz_last_lurk_time",Date.now().toString());}
+    if(!document.hidden&&isAtBottomNear(35)){unreadMsgIds.clear();updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();}
+    updateJumpBtns();
+  });
   if(D.jumpUpBtn)D.jumpUpBtn.addEventListener("click",e=>{e.preventDefault();if(D.tl)D.tl.scrollTo({top:0,behavior:"smooth"});});
-  if(D.jumpDownBtn)D.jumpDownBtn.addEventListener("click",e=>{e.preventDefault();snapToBottom();unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;updateUnreadBadge();});
+  if(D.jumpDownBtn)D.jumpDownBtn.addEventListener("click",e=>{e.preventDefault();snapToBottom();unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();});
   if(D.imgViewCloseBtn&&D.imgViewMod)D.imgViewCloseBtn.addEventListener("click",e=>{e.preventDefault();D.imgViewMod.classList.remove("show");resetZoom(false);});
   window.addEventListener("keydown",e=>{if(e.key==="Escape"){if(D.imgViewMod&&D.imgViewMod.classList.contains("show")){D.imgViewMod.classList.remove("show");resetZoom(false);}else if(D.clrmod&&D.clrmod.classList.contains("show"))D.clrmod.classList.remove("show");else if($("callStartMod")&&$("callStartMod").classList.contains("show"))$("callStartMod").classList.remove("show");else if($("adminLoginMod")&&$("adminLoginMod").classList.contains("show"))$("adminLoginMod").classList.remove("show");}});
   $("btnCopyTrip").addEventListener("click",async e=>{e.preventDefault();if(!myTrip){showToast("⏳ トリップを生成中...");await ensureAnonAuthAndTrip();}if(!myTrip){showToast("⚠️ トリップが生成されていません");return;}const ok=await copyTextToClipboard(myTrip);showToast(ok?"📋 トリップをコピーしました":"⚠️ コピーに失敗しました");});

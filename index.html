@@ -94,12 +94,31 @@
   }
   try {
     var hasInv = window.location.hash && window.location.hash !== "#admin" && window.location.hash.length > 1;
-    var hasSes = !hasInv && (localStorage.getItem("nz_is_joined") === "true" || localStorage.getItem("nz_is_lurking") === "true") && !!localStorage.getItem("nz_last_room_id");
-    if (hasSes) {
-      var rs = document.createElement("style");
-      rs.id = "restoreBootStyle";
-      rs.textContent = "#restoreOverlay{display:flex!important}";
-      document.head.appendChild(rs);
+    var isJ = localStorage.getItem("nz_is_joined") === "true";
+    var isL = localStorage.getItem("nz_is_lurking") === "true";
+    var lr = localStorage.getItem("nz_last_room_id") || "";
+    if (!hasInv && (isJ || isL) && lr) {
+      var isDm = lr.indexOf("dm_") === 0;
+      var now = Date.now();
+      var validWindow = (isL || isDm) ? (10 * 60 * 1000) : (30 * 60 * 1000);
+      var lastT = Math.max(
+        parseInt(localStorage.getItem("nz_last_interact_time") || "0", 10) || 0,
+        parseInt(localStorage.getItem("nz_last_lurk_time") || "0", 10) || 0,
+        parseInt(localStorage.getItem("nz_last_post_time") || "0", 10) || 0,
+        parseInt(localStorage.getItem("nz_session_start_time") || "0", 10) || 0
+      );
+      if (lastT > 0 && (now - lastT) < validWindow) {
+        var rs = document.createElement("style");
+        rs.id = "restoreBootStyle";
+        rs.textContent = "#restoreOverlay{display:flex!important}";
+        document.head.appendChild(rs);
+        setTimeout(function() {
+          var sEl = document.getElementById("restoreBootStyle");
+          var oEl = document.getElementById("restoreOverlay");
+          if (sEl) sEl.remove();
+          if (oEl) oEl.style.display = "none";
+        }, 2500);
+      }
     }
   } catch (e) {}
 })();
@@ -657,6 +676,11 @@ const safeLS={
   set:(k,v)=>{memLS.set(k,String(v));try{localStorage.setItem(k,v);}catch(e){}},
   remove:k=>{memLS.delete(k);try{localStorage.removeItem(k);}catch(e){}}
 };
+const withTimeout=(p,ms,fallback)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(fallback),ms))]);
+function clearSessionStorageKeys(){
+  ["nz_is_joined","nz_is_lurking","nz_current_room_id","nz_last_room_id","nz_last_room_pass","nz_last_dm_meta","nz_session_start_time","nz_last_post_time","nz_last_lurk_time","nz_last_interact_time"].forEach(k=>safeLS.remove(k));
+}
+
 let myUid=safeLS.get("nz_cached_uid")||"",myTrip=safeLS.get("nz_cached_trip")||"",originalDocumentTitle="NEZUO CHAT";
 const tabSyncId="tab_"+Math.random().toString(36).substring(2,9);let tabSyncSeq=0,tabChannel=null;
 try{if(typeof BroadcastChannel!=="undefined")tabChannel=new BroadcastChannel("nezuo_tab_sync");}catch(e){tabChannel=null;}
@@ -667,7 +691,8 @@ const firebaseConfig={apiKey:"AIzaSyCsRidc0smUQDaBwq-oki5NzxSHx6-ljiw",authDomai
 firebase.initializeApp(firebaseConfig);
 const db=firebase.database(),auth=firebase.auth();
 const checkIsGlobalAdmin=()=>(auth.currentUser?auth.currentUser.uid:myUid)===GLOBAL_ADMIN_UID;
-let initialAuthResolved=false,authResolveFunc=null;const initialAuthPromise=new Promise(r=>{authResolveFunc=r;});
+let initialAuthResolved=false,authResolveFunc=null,authWatcherBound=false;
+const initialAuthPromise=new Promise(r=>{authResolveFunc=r;});
 
 async function syncMyTripIndex(user){
   if(!user||!user.uid)return;
@@ -687,18 +712,35 @@ function syncMyUserName(nameVal){
   if(safeLS.get("nz_synced_uname_uid")===myUid&&safeLS.get("nz_synced_uname_val")===targetVal)return;
   db.ref(`userNames/${myUid}`).set(targetVal).then(()=>{safeLS.set("nz_synced_uname_uid",myUid);safeLS.set("nz_synced_uname_val",targetVal);}).catch(()=>{});
 }
-const unsubInitialAuth=auth.onAuthStateChanged(async user=>{unsubInitialAuth();initialAuthResolved=true;if(user&&user.uid){await syncMyTripIndex(user);if(authResolveFunc)authResolveFunc(user);}else{if(authResolveFunc)authResolveFunc(null);}});
-auth.onAuthStateChanged(async user=>{if(initialAuthResolved&&user&&user.uid)await syncMyTripIndex(user);});
+function bindAuthWatcher(){
+  if(authWatcherBound)return;authWatcherBound=true;
+  let done=false;
+  const finishInitial=user=>{
+    if(done)return;done=true;initialAuthResolved=true;
+    if(authResolveFunc){authResolveFunc(user||null);authResolveFunc=null;}
+  };
+  setTimeout(()=>finishInitial(auth.currentUser||null),3000);
+  auth.onAuthStateChanged(async user=>{
+    if(!done){
+      try{if(user&&user.uid)await syncMyTripIndex(user);}catch(e){}
+      finishInitial(user||null);
+    }else if(user&&user.uid){
+      syncMyTripIndex(user).catch(()=>{});
+    }
+  });
+}
 async function ensureAnonAuthAndTrip(retryCount=0){
   if(auth.currentUser&&auth.currentUser.uid&&myUid===auth.currentUser.uid&&myTrip)return{uid:myUid,trip:myTrip};
   if(/bot|googlebot|crawler|spider|robot|crawling|lighthouse/i.test(navigator.userAgent)||navigator.webdriver)return{uid:"",trip:""};
   try{
-    db.goOnline();let user=await initialAuthPromise;
-    if(!user||!user.uid){user=auth.currentUser;if(!user||!user.uid){const cred=await auth.signInAnonymously();user=cred.user;}}
+    db.goOnline();
+    let user=await withTimeout(initialAuthPromise,3200,auth.currentUser||null);
+    if(!user||!user.uid){user=auth.currentUser;if(!user||!user.uid){const cred=await withTimeout(auth.signInAnonymously(),5000,null);user=cred&&cred.user;}}
     if(user&&user.uid){await syncMyTripIndex(user);return{uid:myUid,trip:myTrip};}
-  }catch(err){if(retryCount<3){await new Promise(r=>setTimeout(r,800*(retryCount+1)));return ensureAnonAuthAndTrip(retryCount+1);}}
+  }catch(err){if(retryCount<2){await new Promise(r=>setTimeout(r,700*(retryCount+1)));return ensureAnonAuthAndTrip(retryCount+1);}}
   return{uid:myUid,trip:myTrip};
 }
+
 const $=id=>document.getElementById(id);
 let D={},myPresenceRef=null,myName=safeLS.get("nz_ni")||"",curColor=safeLS.get("nz_color")||"#f1f5f9",tmpColor=curColor,curFontSize=safeLS.get("nz_font_size")||"medium";
 let currentRoomId="",currentRoomPass="",currentPassHash="",isJoined=false,isLurking=false,activeKey=null,currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
@@ -956,7 +998,7 @@ async function doExit(isAuto=false,isSilent=false,keepCall=false){
     const wasLurking=isLurking||(safeLS.get("nz_is_lurking")==="true"),prevIsDm=currentRoomMeta.isDm,hadJoined=isJoined,prevRoomId=currentRoomId,prevKey=activeKey;
     isJoined=false;isLurking=false;
     detachFirebaseListeners();stopSmartAutoExitChecker();closePlayer();
-    ["nz_is_joined","nz_is_lurking","nz_current_room_id","nz_last_room_id","nz_last_room_pass","nz_last_dm_meta","nz_session_start_time","nz_last_post_time","nz_last_lurk_time","nz_last_interact_time"].forEach(k=>safeLS.remove(k));
+    clearSessionStorageKeys();
     currentRoomId="";currentRoomPass="";currentPassHash="";activeKey=null;lastSpeakTs=0;lastLocalInteractTs=0;aloneCallStartTs=0;
     currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
     clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
@@ -1017,9 +1059,7 @@ async function checkAndTriggerExactAutoExit(){
   const nowTrue=getTrueTime(),nowLocal=Date.now();
 
   if(isLurking||currentRoomMeta.isDm){
-    if(lastLocalInteractTs>0&&(nowLocal-lastLocalInteractTs>=DM_LURK_IDLE_MS)){
-      await doExit(true,true);
-    }
+    if(lastLocalInteractTs>0&&(nowLocal-lastLocalInteractTs>=DM_LURK_IDLE_MS)){await doExit(true,true);}
     return;
   }
 
@@ -1027,18 +1067,12 @@ async function checkAndTriggerExactAutoExit(){
     const memberCnt=(skywayRoom&&skywayRoom.members)?skywayRoom.members.length:1;
     if(memberCnt<=1){if(!aloneCallStartTs)aloneCallStartTs=nowLocal;}else{aloneCallStartTs=0;}
     if(aloneCallStartTs>0&&(nowLocal-Math.max(aloneCallStartTs,lastLocalInteractTs)>=CALL_ALONE_MS)){
-      showToast("📞 通話相手がいないため通話を終了しました",3500);
-      await leaveSkyWayCall();
-      return;
+      showToast("📞 通話相手がいないため通話を終了しました",3500);await leaveSkyWayCall();return;
     }
     const idleLimit=(myCallMode==="speaker")?CALL_SPEAKER_IDLE_MS:CALL_LISTENER_IDLE_MS;
-    if(lastLocalInteractTs>0&&(nowLocal-lastLocalInteractTs>=idleLimit)){
-      await triggerSelfAutoExit(true);
-      return;
-    }
+    if(lastLocalInteractTs>0&&(nowLocal-lastLocalInteractTs>=idleLimit)){await triggerSelfAutoExit(true);return;}
     if(lastSpeakTs>0&&(nowTrue-lastSpeakTs>=10*60*1000)){
-      updateLastSpeakTime(nowTrue);
-      db.ref(`presence/${currentRoomId}/${myUid}/t`).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
+      updateLastSpeakTime(nowTrue);db.ref(`presence/${currentRoomId}/${myUid}/t`).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
     }
   }else{
     if(lastSpeakTs>0&&(nowTrue>=lastSpeakTs+ROOM_AUTO_EXIT_MS)){await triggerSelfAutoExit(false);return;}
@@ -1106,13 +1140,8 @@ async function syncSingleMessage(m){
     const el=cMsg(m,false);insertMessageInOrder(el);
     const msgTime=getMsgTime(m);if(msgTime>latestDisplayedTs)latestDisplayedTs=msgTime;
     const isSomeoneElsesMsg=(m.u!==myUid&&m.u!=="system"&&!m.sys);
-    if(isEnteringRoom||wasAtBottom){
-      snapToBottom();
-      if(currentRoomMeta.isDm&&isSomeoneElsesMsg)markDmMessagesAsRead([m.id]);
-    }else if(isSomeoneElsesMsg){
-      unreadMsgIds.add(m.id);
-      if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;
-    }
+    if(isEnteringRoom||wasAtBottom){snapToBottom();if(currentRoomMeta.isDm&&isSomeoneElsesMsg)markDmMessagesAsRead([m.id]);}
+    else if(isSomeoneElsesMsg){unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}
     pruneOldMessages();updateUnreadBadge();updateJumpBtns();
   }catch(e){processingMsgIds.delete(m.id);}
 }
@@ -1143,11 +1172,7 @@ function bindAdminUIListeners(){
 }
 
 let fallbackIntervalId=null;
-function startSmartAutoExitChecker(){
-  if(fallbackIntervalId)clearInterval(fallbackIntervalId);
-  const ms=(document.hidden&&isCallingActive)?30000:1000;
-  fallbackIntervalId=setInterval(checkAndTriggerExactAutoExit,ms);
-}
+function startSmartAutoExitChecker(){if(fallbackIntervalId)clearInterval(fallbackIntervalId);const ms=(document.hidden&&isCallingActive)?30000:1000;fallbackIntervalId=setInterval(checkAndTriggerExactAutoExit,ms);}
 function stopSmartAutoExitChecker(){if(fallbackIntervalId){clearInterval(fallbackIntervalId);fallbackIntervalId=null;}}
 function pruneOldMessages(){if(!D.tli)return;while(D.tli.children.length>MAX_CHAT_LOGS){const f=D.tli.firstElementChild;if(!f)break;const mid=f.dataset.mid;if(mid){renderedMwNodes.delete(mid);displayedMsgIds.delete(mid);unreadMsgIds.delete(mid);}f.remove();}}
 function removeMessageElementWithAnim(mid,instant=false){
@@ -1359,7 +1384,7 @@ function renderPresence(serverListMap){
 const banUser=function(targetUid,targetName,targetTrip){if(!db||!hasCurrentRoomAdminPower()||!currentRoomId||!targetUid||currentRoomMeta.isDm)return;const ts=getTrueTime(),cleanTs=Math.floor(ts/1000)*1000;db.ref(`banlist/${currentRoomId}/${targetUid}`).set({n:targetName,p:targetTrip,uid:targetUid,t:firebase.database.ServerValue.TIMESTAMP}).then(async()=>{const encD=await encodeMsgPayload("システム","",`${targetName} ${targetTrip}`.trim()+" が管理者により追放されました");await db.ref(`chat/${currentRoomId}/sys_ban_${targetUid}_${cleanTs}`).set({u:"system",c:"#f43f5e",d:encD,t:cleanTs,sys:true}).catch(()=>{});db.ref(`presence/${currentRoomId}/${targetUid}`).remove().catch(()=>{});});};
 const unbanUser=function(targetUid){if(!db||!hasCurrentRoomAdminPower()||!currentRoomId||currentRoomMeta.isDm)return;db.ref(`banlist/${currentRoomId}/${targetUid}`).remove().catch(()=>{});};
 let presenceRef=null,settingsRef=null,banListRef=null,directChatQuery=null,currentDmEntryRef=null,partnerNameRef=null;
-async function syncServerOffset(){if(!db)return;try{const s=await db.ref(".info/serverTimeOffset").once("value");serverTimeOffset=s.val()||0;isOffsetLoaded=true;}catch(e){}}
+async function syncServerOffset(){if(!db)return;try{const s=await withTimeout(db.ref(".info/serverTimeOffset").once("value"),2500,null);if(s){serverTimeOffset=s.val()||0;isOffsetLoaded=true;}}catch(e){}}
 async function loadInitialRoomData(initialPresVal=null){
   if(!db||!isJoined||!currentRoomId)return;const roomId=currentRoomId,incomingQueue=[];let isInitialRenderDone=false;
   if(D.tl){D.tl.classList.add("instant-ready");D.tl.classList.remove("is-ready");}
@@ -1369,19 +1394,21 @@ async function loadInitialRoomData(initialPresVal=null){
   directChatQuery.on("child_removed",c=>removeMessageElementWithAnim(c.key),()=>{});
   try{
     if(initialPresVal&&!currentRoomMeta.isDm)handlePresenceUpdate(initialPresVal);
-    const chatSnap=await db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value");
-    const msgsMap=new Map();chatSnap.forEach(c=>{const m=c.val();if(m){m.id=c.key;msgsMap.set(m.id,m);}});incomingQueue.forEach(m=>{if(!msgsMap.has(m.id))msgsMap.set(m.id,m);});
-    const resolvedMsgs=await Promise.all(Array.from(msgsMap.values()).map(m=>decodeMsgPayload(m)));
-    resolvedMsgs.sort((a,b)=>(getMsgTime(a)-getMsgTime(b))||a.id.localeCompare(b.id));
-    const fragment=document.createDocumentFragment();let latestPartnerName="";const loadedOtherIds=[];
-    resolvedMsgs.forEach(m=>{
-      if(displayedMsgIds.has(m.id))return;
-      if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"){if(m.u!==GLOBAL_ADMIN_UID&&m.n)latestPartnerName=m.n;loadedOtherIds.push(m.id);}
-      const el=cMsg(m,false);fragment.appendChild(el);displayedMsgIds.add(m.id);renderedMwNodes.set(m.id,el);if(getMsgTime(m)>latestDisplayedTs)latestDisplayedTs=getMsgTime(m);
-    });
-    if(D.tli)D.tli.appendChild(fragment);pruneOldMessages();
-    if(currentRoomMeta.isDm&&latestPartnerName&&!currentRoomMeta.partnerName)applyInstantPartnerName(latestPartnerName);
-    snapToBottom(true);if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
+    const chatSnap=await withTimeout(db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value"),5000,null);
+    if(chatSnap){
+      const msgsMap=new Map();chatSnap.forEach(c=>{const m=c.val();if(m){m.id=c.key;msgsMap.set(m.id,m);}});incomingQueue.forEach(m=>{if(!msgsMap.has(m.id))msgsMap.set(m.id,m);});
+      const resolvedMsgs=await Promise.all(Array.from(msgsMap.values()).map(m=>decodeMsgPayload(m)));
+      resolvedMsgs.sort((a,b)=>(getMsgTime(a)-getMsgTime(b))||a.id.localeCompare(b.id));
+      const fragment=document.createDocumentFragment();let latestPartnerName="";const loadedOtherIds=[];
+      resolvedMsgs.forEach(m=>{
+        if(displayedMsgIds.has(m.id))return;
+        if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"){if(m.u!==GLOBAL_ADMIN_UID&&m.n)latestPartnerName=m.n;loadedOtherIds.push(m.id);}
+        const el=cMsg(m,false);fragment.appendChild(el);displayedMsgIds.add(m.id);renderedMwNodes.set(m.id,el);if(getMsgTime(m)>latestDisplayedTs)latestDisplayedTs=getMsgTime(m);
+      });
+      if(D.tli)D.tli.appendChild(fragment);pruneOldMessages();
+      if(currentRoomMeta.isDm&&latestPartnerName&&!currentRoomMeta.partnerName)applyInstantPartnerName(latestPartnerName);
+      snapToBottom(true);if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
+    }
   }catch(e){console.error("initial load error:",e);}
   finally{isInitialRenderDone=true;isFirstLoad=false;if(incomingQueue.length>0){for(const m of incomingQueue){if(!displayedMsgIds.has(m.id))await syncSingleMessage(m);}incomingQueue.length=0;}snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),80);setTimeout(()=>{snapToBottom(true);isEnteringRoom=false;if(currentRoomMeta.isDm)markDmMessagesAsRead();if(!isLurking)loadSkyWaySdk().catch(()=>{});},300);if(D.tl){D.tl.classList.remove("instant-ready");D.tl.classList.add("is-ready");}}
 }
@@ -1487,76 +1514,95 @@ function buildDmRestoreMeta(lr,dmMetaRaw){
 }
 
 const initDirectDatabaseProcess=async()=>{
-  const ro=$("restoreOverlay"),bootSt=$("restoreBootStyle");
-  const clearRestoreUI=()=>{if(ro)ro.style.display="none";if(bootSt)bootSt.remove();};
+  const ro=$("restoreOverlay");
+  const clearRestoreUI=()=>{const bs=$("restoreBootStyle");if(ro)ro.style.display="none";if(bs)bs.remove();};
+  const withSnapTimeout=p=>withTimeout(p.then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null})),4000,{ok:false,snap:null});
   try{
     if(db)db.goOnline();
     db.ref("settings/official/lurkDisabled").on("value",snap=>{const lb=$("btnLurkOfficial");if(lb)lb.style.display=snap.val()===true?"none":"block";});
     const wasJ=!inviteRoomId&&safeLS.get("nz_is_joined")==="true",wasL=!inviteRoomId&&safeLS.get("nz_is_lurking")==="true",lr=safeLS.get("nz_last_room_id")||"",lp=safeLS.get("nz_last_room_pass")||"";
-    const lastInteract=Math.max(parseInt(safeLS.get("nz_last_interact_time")||"0",10),parseInt(safeLS.get("nz_last_lurk_time")||"0",10));
+    const lastInteract=Math.max(parseInt(safeLS.get("nz_last_interact_time")||"0",10)||0,parseInt(safeLS.get("nz_last_lurk_time")||"0",10)||0);
+    const lastAnyActive=Math.max(lastInteract,parseInt(safeLS.get("nz_last_post_time")||"0",10)||0,parseInt(safeLS.get("nz_session_start_time")||"0",10)||0);
     let dmMeta=null;try{const rm=safeLS.get("nz_last_dm_meta");if(rm)dmMeta=JSON.parse(rm);}catch(e){}
 
     if((wasJ||wasL)&&lr){
-      if(ro)ro.style.display="flex";
       const isDmR=!wasL&&((dmMeta&&dmMeta.isDm)||lr.startsWith("dm_"));
       const isOff=(lr==="official");
+      const validWindow=(wasL||isDmR)?DM_LURK_IDLE_MS:ROOM_AUTO_EXIT_MS;
+      const nt=Date.now();
       const normLr=(isOff||isDmR)?lr:normalizeRoomKeyword(lr),normLp=(isOff||isDmR)?lp:normalizeRoomKeyword(lp);
       const preHashPromise=(!wasL&&!isDmR&&!isOff)?window.sha256(normLr).then(async sp=>{
         const ph=await window.sha256(`AUTH::${sp}::${normLp}`),ek=await E2EE.deriveKey(`KEY::${sp}::${normLp}`);
         return{sp,ph,ek};
       }):Promise.resolve(null);
 
-      const[authRes,,preData]=await Promise.all([ensureAnonAuthAndTrip(),syncServerOffset().catch(()=>{}),preHashPromise]);
-      const nt=Date.now();
-
-      if(!authRes||!authRes.uid){
-        clearRestoreUI();showToast("⚠️ 通信状態が不安定なため再読み込みしてください",3500);
-      }else if(wasL||isDmR){
-        if(lastInteract>0&&(nt-lastInteract<DM_LURK_IDLE_MS)){
+      if(lastAnyActive<=0||(nt-lastAnyActive>=validWindow)){
+        clearRestoreUI();
+        clearSessionStorageKeys();
+        if(!wasL&&!isDmR){
+          (async()=>{
+            try{
+              const[authRes,,preData]=await Promise.all([ensureAnonAuthAndTrip(),syncServerOffset().catch(()=>{}),preHashPromise]);
+              if(!authRes||!authRes.uid)return;
+              const sp=isOff?"official":preData.sp;
+              const pRes=await withSnapTimeout(db.ref(`presence/${sp}/${authRes.uid}`).once("value"));
+              if(pRes.ok&&pRes.snap&&pRes.snap.exists()){
+                const myP=pRes.snap.val()||{},pt=parseInt(myP.t,10);
+                if(isNaN(pt)||pt<=0||(getTrueTime()-pt>=ROOM_AUTO_EXIT_MS)){
+                  const exactExp=(pt>0?pt:(getTrueTime()-ROOM_AUTO_EXIT_MS))+ROOM_AUTO_EXIT_MS;
+                  const cName=checkIsGlobalAdmin()?"👑 ねづお":(myP.n||"名無し").trim(),cTrip=(myP.p||"").trim();
+                  const encD=await encodeMsgPayload("システム","",`${cName} ${cTrip}`.trim()+" が自動退室しました（30分無発言）",isOff?null:preData.ek);
+                  const u={};u[`presence/${sp}/${authRes.uid}`]=null;u[`chat/${sp}/sys_autoexit_${authRes.uid}_${exactExp}`]={u:"system",c:"#f43f5e",d:encD,t:exactExp,sys:true};
+                  await db.ref().update(u).catch(()=>{});
+                  await destroyRoomIfEmpty(sp);
+                }
+              }
+            }catch(e){}
+          })();
+        }
+      }else{
+        if(ro)ro.style.display="flex";
+        const[authRes,,preData]=await Promise.all([ensureAnonAuthAndTrip(),syncServerOffset().catch(()=>{}),preHashPromise]);
+        if(!authRes||!authRes.uid){
+          showToast("⚠️ 通信状態が不安定なため再読み込みしてください",3500);
+        }else if(wasL||isDmR){
           const metaResolved=isDmR?buildDmRestoreMeta(lr,dmMeta):{isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
           await joinRoom({roomId:lr,roomPass:lp,isDm:isDmR,isNezuoDm:metaResolved.isNezuoDm,partnerTrip:metaResolved.partnerTrip,partnerName:metaResolved.partnerName,targetUid:metaResolved.targetUid,isLurk:wasL,silent:true,isCrossTab:true,isRestore:true});
         }else{
-          await doExit(true,true);
-        }
-      }else{
-        const sp=isOff?"official":preData.sp;
-        const[presRes,setRes,banRes]=await Promise.all([
-          db.ref(`presence/${sp}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null})),
-          db.ref(`settings/${sp}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null})),
-          db.ref(`banlist/${sp}/${myUid}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null}))
-        ]);
-        if(!presRes.ok){
-          clearRestoreUI();showToast("⚠️ 接続待機中... 電波を確認してください",3500);
-        }else{
-          const pVal=(presRes.snap&&presRes.snap.val())||{},myP=pVal[myUid],pt=myP?parseInt(myP.t,10):0;
-          if(myP&&pt>0&&(getTrueTime()-pt<ROOM_AUTO_EXIT_MS)){
-            await joinRoom({
-              roomId:lr,roomPass:lp,silent:true,isCrossTab:true,isRestore:true,
-              precomputed:preData,
-              preloaded:{presVal:pVal,settingsSnap:setRes.snap,banSnap:banRes.snap}
-            });
+          const sp=isOff?"official":preData.sp;
+          const[presRes,setRes,banRes]=await Promise.all([
+            withSnapTimeout(db.ref(`presence/${sp}`).once("value")),
+            withSnapTimeout(db.ref(`settings/${sp}`).once("value")),
+            withSnapTimeout(db.ref(`banlist/${sp}/${myUid}`).once("value"))
+          ]);
+          if(!presRes.ok){
+            showToast("⚠️ 接続待機中... 電波を確認してください",3500);
           }else{
-            if(myP){
-              try{
-                const exactExp=(pt>0?pt:(getTrueTime()-ROOM_AUTO_EXIT_MS))+ROOM_AUTO_EXIT_MS;
-                const cName=checkIsGlobalAdmin()?"👑 ねづお":(myP.n||"名無し").trim(),cTrip=(myP.p||"").trim();
-                const tmpKey=isOff?null:preData.ek;
-                const encD=await encodeMsgPayload("システム","",`${cName} ${cTrip}`.trim()+" が自動退室しました（30分無発言）",tmpKey);
-                const u={};u[`presence/${sp}/${myUid}`]=null;u[`chat/${sp}/sys_autoexit_${myUid}_${exactExp}`]={u:"system",c:"#f43f5e",d:encD,t:exactExp,sys:true};
-                await db.ref().update(u).catch(()=>{});
-                await destroyRoomIfEmpty(sp);
-              }catch(e){}
+            const pVal=(presRes.snap&&presRes.snap.val())||{},myP=pVal[myUid],pt=myP?parseInt(myP.t,10):0;
+            if(myP&&pt>0&&(getTrueTime()-pt<ROOM_AUTO_EXIT_MS)){
+              await joinRoom({roomId:lr,roomPass:lp,silent:true,isCrossTab:true,isRestore:true,precomputed:preData,preloaded:{presVal:pVal,settingsSnap:setRes.snap,banSnap:banRes.snap}});
+            }else{
+              if(myP){
+                try{
+                  const exactExp=(pt>0?pt:(getTrueTime()-ROOM_AUTO_EXIT_MS))+ROOM_AUTO_EXIT_MS;
+                  const cName=checkIsGlobalAdmin()?"👑 ねづお":(myP.n||"名無し").trim(),cTrip=(myP.p||"").trim();
+                  const encD=await encodeMsgPayload("システム","",`${cName} ${cTrip}`.trim()+" が自動退室しました（30分無発言）",isOff?null:preData.ek);
+                  const u={};u[`presence/${sp}/${myUid}`]=null;u[`chat/${sp}/sys_autoexit_${myUid}_${exactExp}`]={u:"system",c:"#f43f5e",d:encD,t:exactExp,sys:true};
+                  await db.ref().update(u).catch(()=>{});
+                  await destroyRoomIfEmpty(sp);
+                }catch(e){}
+              }
+              await doExit(true,true);
             }
-            await doExit(true,true);
           }
         }
       }
-      clearRestoreUI();
     }else{
-      clearRestoreUI();syncServerOffset().catch(()=>{});
+      syncServerOffset().catch(()=>{});
     }
     validateLobbyInputs();performHierarchicalCleanup();if(myUid)initDmTrayListener();
-  }catch(err){clearRestoreUI();switchScreen("lobby");}
+  }catch(err){switchScreen("lobby");}
+  finally{clearRestoreUI();}
   if(!isConnectedBound&&db){
     db.ref(".info/serverTimeOffset").on("value",s=>{serverTimeOffset=s.val()||0;isOffsetLoaded=true;});
     let hadDisconnect=false;
@@ -1618,7 +1664,8 @@ async function joinRoom(options={}){
         rawPresVal=options.preloaded.presVal||{};settingsSnap=options.preloaded.settingsSnap;banSnap=options.preloaded.banSnap;
       }else{
         try{
-          const[pS,sS,bS]=await Promise.all([db.ref(`presence/${safeRoomPath}`).once("value"),db.ref(`settings/${safeRoomPath}`).once("value"),db.ref(`banlist/${safeRoomPath}/${myUid}`).once("value")]);
+          const[pS,sS,bS]=await withTimeout(Promise.all([db.ref(`presence/${safeRoomPath}`).once("value"),db.ref(`settings/${safeRoomPath}`).once("value"),db.ref(`banlist/${safeRoomPath}/${myUid}`).once("value")]),6000,null)||[];
+          if(!pS){isEnteringRoom=false;showToast("⚠️ 通信が混み合っています。再試行してください");return;}
           rawPresVal=(pS&&pS.val())||{};settingsSnap=sS;banSnap=bS;
         }catch(e){isEnteringRoom=false;showToast("⚠️ 通信を再試行しています...");return;}
       }
@@ -1646,7 +1693,7 @@ async function joinRoom(options={}){
 
     let isNewRoom=false;
     roomSettings={newEntriesDisabled:val.newEntriesDisabled||false,lurkDisabled:val.lurkDisabled||false,approvedTrips:val.approvedTrips||{},approvedUids:val.approvedUids||{},creatorUid:val.creatorUid||"",passHash:val.passHash||""};localLastClearedTime=val.last_cleared_at||0;
-    if(isLurkTarget&&isOfficialTarget&&roomSettings.lurkDisabled){isEnteringRoom=false;switchScreen("lobby");showToast("⚠️ 現在、公式ラウンジの閲覧モードは制限されています");return;}
+    if(isLurking&&isOfficialTarget&&roomSettings.lurkDisabled){isEnteringRoom=false;switchScreen("lobby");showToast("⚠️ 現在、公式ラウンジの閲覧モードは制限されています");return;}
 
     if(!isLurkTarget&&!isDmTarget&&(!settingsSnap||!settingsSnap.exists()||!roomSettings.creatorUid)){
       isNewRoom=true;const initCreator=isOfficialTarget?(checkIsGlobalAdmin()?myUid:""):myUid;
@@ -1849,10 +1896,15 @@ function initApp(){
   const onInteract=()=>{if(isJoined)touchInteract(false);};
   window.addEventListener("touchstart",onInteract,{passive:true});window.addEventListener("mousedown",onInteract,{passive:true});window.addEventListener("keydown",onInteract,{passive:true});
   if(inviteRoomId){if($("lobbyRoomName"))$("lobbyRoomName").value=inviteRoomId;if($("lobbyRoomPass")&&inviteRoomPass)$("lobbyRoomPass").value=inviteRoomPass;history.replaceState(null,"",window.location.pathname+window.location.search);validateLobbyInputs();showToast(`🔗 「${inviteRoomId}」に招待されました`);}
+  bindAuthWatcher();
   initDirectDatabaseProcess();
 }
 initApp();
-}catch(fatalErr){console.error("NEZUO CHAT fatal init error:",fatalErr);document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#05070a;color:#f1f5f9;font-family:sans-serif;text-align:center;line-height:1.6;font-size:14px;">⚠️ 読み込みに失敗しました。<br>再読み込みしてください。</div>';}
+}catch(fatalErr){
+  try{var bs=document.getElementById("restoreBootStyle"),ro=document.getElementById("restoreOverlay");if(bs)bs.remove();if(ro)ro.style.display="none";}catch(e){}
+  console.error("NEZUO CHAT fatal init error:",fatalErr);
+  document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#05070a;color:#f1f5f9;font-family:sans-serif;text-align:center;line-height:1.6;font-size:14px;">⚠️ 読み込みに失敗しました。<br>再読み込みしてください。</div>';
+}
 })();
 </script>
 </body>

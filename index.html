@@ -150,7 +150,7 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
   ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,0.4)}
 }
 
-#app{position:fixed;inset:0;width:100%;height:100%;display:flex;flex-direction:column;z-index:50;background:var(--bg);overflow:hidden}
+#app{position:fixed;left:0;right:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;z-index:50;background:var(--bg);overflow:hidden}
 #cp{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:#090d16;position:relative;max-width:960px;width:100%;margin:0 auto;border-left:1px solid var(--bd);border-right:1px solid var(--bd)}
 #hdr{background:#0f172a;border-bottom:1px solid var(--bd);padding:calc(6px + var(--sat)) calc(12px + var(--sar)) 6px calc(12px + var(--sal));flex-shrink:0;z-index:100}
 .hr{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
@@ -230,7 +230,7 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
 #playerContent{width:100%;aspect-ratio:16/9;background:#000;position:relative;overflow:hidden}
 #playerContent iframe,#playerContent audio{width:100%;height:100%;border:none}
 
-#tl{flex:1;min-height:48px!important;overflow-y:auto;overflow-anchor:auto;padding:12px calc(14px + var(--sar)) 24px calc(14px + var(--sal));background-color:#070a10;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#tl{flex:1;min-height:48px!important;overflow-y:auto;overflow-anchor:none;padding:12px calc(14px + var(--sar)) 24px calc(14px + var(--sal));background-color:#070a10;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 #tl-inner{display:flex;flex-direction:column;justify-content:flex-start;gap:12px;width:100%;max-width:800px;margin:0 auto;min-height:100%}
 .mw{position:relative;display:flex;flex-direction:column;width:100%;transition:opacity 0.22s ease,transform 0.22s cubic-bezier(0.16,1,0.3,1);contain:layout style}
 .mw.is-pending{opacity:.65!important}
@@ -664,6 +664,8 @@ function isTripPairDmId(roomId){return typeof roomId==="string"&&/^dm_[0-9A-Za-z
 function normalizeRoomKeyword(str){return str?str.normalize("NFKC"):"";}
 function getDmUnreadCount(item){if(!item||!item.unreadIds||typeof item.unreadIds!=="object")return 0;return Object.keys(item.unreadIds).length;}
 const supportsWebp=(()=>{try{const c=document.createElement("canvas");return c.toDataURL("image/webp").indexOf("data:image/webp")===0;}catch(e){return false;}})();
+</script>
+<script>
 (function(){
 try{
 const MAX_CHAT_LOGS=100,INTERACT_THROTTLE_MS=5000;
@@ -747,6 +749,7 @@ let zoomState={scale:1,posX:0,posY:0,isPinching:false,isDragging:false,startX:0,
 let rawPresenceMap={},currentPresenceMap={},isConnectedBound=false,roomSettings={newEntriesDisabled:false,approvedTrips:{},approvedUids:{},creatorUid:"",lurkDisabled:false,passHash:""};
 let localLastClearedTime=0,latestDisplayedTs=0,pendingImageBase64=null,isExecutingAutoExit=false,wasAtBottomBeforeHide=true;
 let lastSpeakTs=0,lastLocalInteractTs=0,lastInteractSaveAt=0,aloneCallStartTs=0,maxSeenViewportHeight=window.innerHeight||600;
+let autoFollow=true,isProgrammaticScroll=false,isViewportTransitioning=false,lastScrollTopVal=0,viewportUnlockTimer=null,focusSnapTimers=[];
 let skywayContext=null,skywayRoom=null,localSkyWayMember=null,localAudioStream=null,localAudioPublication=null,myCallMode="none",isMicMuted=false,isCallingActive=false;
 const remoteAudioMap=new Map(),mediaTitleCache=new Map(),dmUserNamesCache={},dmUserNameRefs=new Map();
 let playerDrag={isDragging:false,startX:0,startY:0,initialLeft:0,initialTop:0};
@@ -833,15 +836,41 @@ function cMsg(m,isPending=false){
   const header=document.createElement("div");header.className="sender-header";header.innerHTML=`<span class="sender-name" style="color:${isAdminMsg?'#38bdf8':escapeHtml(m.c||'#f1f5f9')};">${escapeHtml(senderDisplayName)}</span><span class="sender-trip">${escapeHtml(m.p||'')}</span>`;mw.appendChild(header);
   const bubbleRow=document.createElement("div");bubbleRow.className="bubble-row";
   const bubble=document.createElement("div");bubble.className="mb-bubble";bubble.innerHTML=renderMessageBody(m.m);
-  bubble.querySelectorAll("img").forEach(img=>img.addEventListener("load",()=>{if(isEnteringRoom||(!document.hidden&&isAtBottomNear(120)))snapToBottom(true);},{once:true}));
+  bubble.querySelectorAll("img").forEach(img=>img.addEventListener("load",()=>{if(isEnteringRoom||(autoFollow&&!document.hidden))snapToBottom(true);},{once:true}));
   const meta=document.createElement("div");meta.className="bubble-meta";meta.innerHTML=`<span class="ts-date">${dt.date}</span><span class="ts-time">${dt.time}</span>`;
   if((hasCurrentRoomAdminPower()||(!isLurking&&isMine))&&!isPending){const delBtn=document.createElement("button");delBtn.className="msg-del-btn";delBtn.dataset.mid=m.id;delBtn.title="発言を削除";delBtn.textContent="🗑";meta.appendChild(delBtn);}
   bubbleRow.appendChild(bubble);bubbleRow.appendChild(meta);mw.appendChild(bubbleRow);return mw;
 }
 function isAtBottomNear(tolerance=35){if(!D.tl)return true;const ms=D.tl.scrollHeight-D.tl.clientHeight;return ms<=5||(ms-D.tl.scrollTop<=tolerance);}
 function insertMessageInOrder(el){if(!D.tli||!el)return;const ts=parseInt(el.dataset.ts||"0",10),mid=el.dataset.mid||"";if(mid&&renderedMwNodes.has(mid)){const ex=renderedMwNodes.get(mid);if(ex!==el){ex.replaceWith(el);renderedMwNodes.set(mid,el);}return;}const ch=D.tli.children;let ins=false;for(let i=ch.length-1;i>=0;i--){if(ts>=parseInt(ch[i].dataset.ts||"0",10)){ch[i].after(el);ins=true;break;}}if(!ins)D.tli.prepend(el);if(mid){renderedMwNodes.set(mid,el);displayedMsgIds.add(mid);}}
-function snapToBottom(instant=false){if(!D.tl)return;D.tl.scrollTop=D.tl.scrollHeight;if(!instant)requestAnimationFrame(()=>{if(D.tl)D.tl.scrollTop=D.tl.scrollHeight;});updateJumpBtns();}
-function ensureFocusSnap(){if(!isAtBottomNear(150))return;snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),60);setTimeout(()=>snapToBottom(true),150);}
+function lockViewportTransition(durationMs=480){isViewportTransitioning=true;if(viewportUnlockTimer)clearTimeout(viewportUnlockTimer);viewportUnlockTimer=setTimeout(()=>{isViewportTransitioning=false;},durationMs);}
+function snapToBottom(instant=true){
+  if(!D.tl)return;
+  isProgrammaticScroll=true;
+  D.tl.scrollTop=D.tl.scrollHeight;
+  lastScrollTopVal=D.tl.scrollTop;
+  requestAnimationFrame(()=>{
+    if(D.tl){D.tl.scrollTop=D.tl.scrollHeight;lastScrollTopVal=D.tl.scrollTop;}
+    setTimeout(()=>{isProgrammaticScroll=false;},40);
+    updateJumpBtns();
+  });
+  if(!instant)updateJumpBtns();
+}
+function ensureFocusSnap(){
+  autoFollow=true;
+  lockViewportTransition(520);
+  focusSnapTimers.forEach(id=>clearTimeout(id));
+  focusSnapTimers=[];
+  unreadMsgIds.clear();
+  updateUnreadBadge();
+  if(currentRoomMeta.isDm)markDmMessagesAsRead();
+  snapToBottom(true);
+  [40,130,250,380,500].forEach(ms=>{
+    focusSnapTimers.push(setTimeout(()=>{
+      if(isJoined&&autoFollow){window.scrollTo(0,0);snapToBottom(true);}
+    },ms));
+  });
+}
 function updateJumpBtns(){if(!D.tl||!D.jumpUpBtn||!D.jumpDownBtn)return;const st=D.tl.scrollTop,ms=D.tl.scrollHeight-D.tl.clientHeight;if(ms<=5){D.jumpUpBtn.disabled=true;D.jumpDownBtn.disabled=true;}else{D.jumpUpBtn.disabled=st<=20;D.jumpDownBtn.disabled=ms-st<=30;}}
 function clearChatUIOnly(){if(D.tli)D.tli.innerHTML="";displayedMsgIds.clear();processingMsgIds.clear();unreadMsgIds.clear();renderedMwNodes.clear();decodedPayloadCache.clear();decodedPromiseCache.clear();pendingSendMap.clear();timedOutSendMap.clear();updateUnreadBadge();updateJumpBtns();}
 function clearOldMessagesBefore(cutoffTs){if(!D.tli)return;Array.from(D.tli.children).forEach(c=>{const ts=parseInt(c.dataset.ts||"0",10),mid=c.dataset.mid;if(ts<cutoffTs){if(mid){renderedMwNodes.delete(mid);displayedMsgIds.delete(mid);unreadMsgIds.delete(mid);}c.remove();}});updateUnreadBadge();updateJumpBtns();}
@@ -859,7 +888,7 @@ function hideRoomHeaderElements(){
 
 function markDmMessagesAsRead(candidateIds=null){
   if(!isJoined||!currentRoomMeta.isDm||!db||!myUid||!currentRoomId)return;
-  if(document.hidden||!isAtBottomNear(35))return;
+  if(document.hidden||(!autoFollow&&!isAtBottomNear(35)))return;
   const entry=cachedDmMap[currentRoomId];
   const serverUnread=entry&&entry.unreadIds?Object.keys(entry.unreadIds):[];
   const idsToClear=new Set();
@@ -993,7 +1022,8 @@ async function doExit(isAuto=false,isSilent=false,keepCall=false){
   if(isExecutingExit)return;isExecutingExit=true;
   try{
     const wasLurking=isLurking||(safeLS.get("nz_is_lurking")==="true"),prevIsDm=currentRoomMeta.isDm,hadJoined=isJoined,prevRoomId=currentRoomId,prevKey=activeKey;
-    isJoined=false;isLurking=false;
+    isJoined=false;isLurking=false;autoFollow=true;
+    focusSnapTimers.forEach(id=>clearTimeout(id));focusSnapTimers=[];
     detachFirebaseListeners();stopSmartAutoExitChecker();closePlayer();
     clearSessionStorageKeys();
     currentRoomId="";currentRoomPass="";currentPassHash="";activeKey=null;lastSpeakTs=0;lastLocalInteractTs=0;aloneCallStartTs=0;
@@ -1128,17 +1158,23 @@ async function syncSingleMessage(m){
           const delBtn=document.createElement("button");delBtn.className="msg-del-btn";delBtn.dataset.mid=m.id;delBtn.title="発言を削除";delBtn.textContent="🗑";meta.appendChild(delBtn);
         }
         if(ts>latestDisplayedTs)latestDisplayedTs=ts;
+        if(autoFollow&&!document.hidden)snapToBottom(true);
         updateJumpBtns();return;
       }
     }
     if(displayedMsgIds.has(m.id))return;
     if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"&&m.u!==GLOBAL_ADMIN_UID&&m.n&&m.n!==currentRoomMeta.partnerName)applyInstantPartnerName(m.n);
-    const wasAtBottom=!document.hidden&&isAtBottomNear(35);
+    const shouldFollow=isEnteringRoom||(autoFollow&&!document.hidden);
     const el=cMsg(m,false);insertMessageInOrder(el);
     const msgTime=getMsgTime(m);if(msgTime>latestDisplayedTs)latestDisplayedTs=msgTime;
     const isSomeoneElsesMsg=(m.u!==myUid&&m.u!=="system"&&!m.sys);
-    if(isEnteringRoom||wasAtBottom){snapToBottom();if(currentRoomMeta.isDm&&isSomeoneElsesMsg)markDmMessagesAsRead([m.id]);}
-    else if(isSomeoneElsesMsg){unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}
+    if(shouldFollow){
+      snapToBottom(true);
+      if(currentRoomMeta.isDm&&isSomeoneElsesMsg)markDmMessagesAsRead([m.id]);
+    }else if(isSomeoneElsesMsg){
+      unreadMsgIds.add(m.id);
+      if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;
+    }
     pruneOldMessages();updateUnreadBadge();updateJumpBtns();
   }catch(e){processingMsgIds.delete(m.id);}
 }
@@ -1146,7 +1182,7 @@ async function syncSingleMessage(m){
 function injectAdminUIIfNeeded(){
   const hasAdminPower=hasCurrentRoomAdminPower(),btnMount=$("adminBtnMount"),accMount=$("adminAccordionMount");if(!btnMount||!accMount)return;
   if(!hasAdminPower||currentRoomMeta.isDm){btnMount.innerHTML="";accMount.innerHTML="";return;}
-  if(!btnMount.querySelector("#admBtn")){btnMount.innerHTML=`<button class="ib-act-btn" id="admBtn">⚙️ 設定</button>`;$("admBtn").addEventListener("click",e=>{e.preventDefault();const acc=$("adminAccordion");if(!acc)return;const wasB=isAtBottomNear(35),isS=acc.style.display==="flex";acc.style.display=isS?"none":"flex";if(!isS)updateAdminAccordionFields();if(wasB)snapToBottom(true);updateJumpBtns();});}
+  if(!btnMount.querySelector("#admBtn")){btnMount.innerHTML=`<button class="ib-act-btn" id="admBtn">⚙️ 設定</button>`;$("admBtn").addEventListener("click",e=>{e.preventDefault();const acc=$("adminAccordion");if(!acc)return;const isS=acc.style.display==="flex";lockViewportTransition(250);acc.style.display=isS?"none":"flex";if(!isS)updateAdminAccordionFields();if(autoFollow)snapToBottom(true);updateJumpBtns();});}
   if(!accMount.querySelector("#adminAccordion")){
     const isOff=(currentRoomId==="official");
     accMount.innerHTML=`<div id="adminAccordion"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);padding-bottom:4px;"><span id="adminAccordionTitle" style="font-size:12px;font-weight:bold;color:var(--tx);">${isOff?"⚙️ 公式ルーム設定":"⚙️ ルーム設定"}</span></div><div id="admGeneralSettingsGroup" style="display:flex;flex-direction:column;gap:8px;width:100%;"><div style="display:flex;align-items:center;justify-content:flex-start;gap:20px;flex-wrap:wrap;row-gap:8px;"><label class="toggle-switch"><input type="checkbox" id="admStopJoin"><span class="toggle-slider"></span><span class="toggle-label">新規制限</span></label>${isOff?`<label class="toggle-switch"><input type="checkbox" id="admStopLurk"><span class="toggle-slider"></span><span class="toggle-label" style="color:#38bdf8;">👀 覗き見禁止</span></label>`:''}</div></div><div style="display:flex;gap:6px;align-items:center;width:100%;"><button class="btn" id="admMembersToggleBtn" style="background:var(--s2);border:1px solid var(--bd);color:var(--tx);font-size:10px;height:26px;flex:1;font-weight:bold;border-radius:4px;">👥 メンバー管理</button></div><div id="admClearChatContainer" style="display:none;width:100%;margin-top:2px;"><button class="btn" id="admClearChatBtn" style="background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.4);color:#fda4af;font-size:10px;height:26px;width:100%;font-weight:bold;border-radius:4px;">🗑️ チャット履歴を全消去（部屋は維持）</button></div><div id="admDestroyRoomContainer" style="display:none;width:100%;margin-top:2px;"><button class="btn" id="admDestroyRoomBtn" style="background:rgba(244,63,94,0.2);border:1px solid rgba(244,63,94,0.5);color:#fda4af;font-size:10px;height:26px;width:100%;font-weight:bold;border-radius:4px;">🗑️ ルームを解散して完全に消去</button></div><div id="admMembersDrawer" style="display:none;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.03);padding-top:6px;width:100%;"><div><label style="font-size:9.5px;font-weight:bold;color:var(--mu);display:block;margin-bottom:2px;">📋 事前承認トリップ追加 (6文字 / ◆不要)</label><div style="display:flex;gap:5px;position:relative;"><input type="text" id="admTripInput" class="inp" placeholder="例: ◆7Xm2Qp" maxlength="12" autocomplete="off" style="height:26px;font-size:11px;width:140px;padding:2px 22px 2px 6px;"><button id="admTripClearBtn" style="position:absolute;left:115px;top:3px;background:none;border:none;color:var(--mu);font-size:13px;font-weight:bold;cursor:pointer;padding:2px 4px;" title="クリア">×</button><button class="btn" id="admTripAddBtn" style="background:#334155;color:#fff;font-size:10px;height:26px;width:44px;font-weight:bold;border-radius:4px;">追加</button></div><div id="admTripList" style="background:var(--s2);border:1px solid var(--bd);border-radius:5px;max-height:90px;overflow-y:auto;padding:3px;font-size:10px;display:flex;flex-direction:column;gap:2px;margin-top:2px;"></div></div><div><label style="font-size:9.5px;font-weight:bold;color:var(--mu);display:block;margin-bottom:2px;">🚫 追放（BAN）リスト</label><div id="admBanList" style="background:var(--s2);border:1px solid var(--bd);border-radius:5px;max-height:90px;overflow-y:auto;padding:3px;font-size:10px;display:flex;flex-direction:column;gap:3px;"></div></div></div></div>`;
@@ -1158,7 +1194,7 @@ function bindAdminUIListeners(){
   if($("admStopLurk"))$("admStopLurk").addEventListener("change",()=>{if(db&&currentRoomId==="official"&&checkIsGlobalAdmin()){const c=$("admStopLurk").checked;db.ref(`settings/official/lurkDisabled`).set(c).catch(()=>{$("admStopLurk").checked=!c;});}});
   if($("admDestroyRoomBtn"))$("admDestroyRoomBtn").addEventListener("click",e=>{e.preventDefault();if(!hasCurrentRoomAdminPower()||currentRoomId==="official"||currentRoomMeta.isDm)return;customConfirm("ルーム解散","このルームを完全に解散しますか？\nすべてのチャット履歴が消去されます。","解散する","キャンセル",true).then(async ok=>{if(!ok||!db||!currentRoomId||currentRoomId==="official")return;try{const r=currentRoomId,u={};u[`chat/${r}`]=null;u[`presence/${r}`]=null;u[`settings/${r}`]=null;u[`banlist/${r}`]=null;await db.ref().update(u);doExit(false,false);}catch(err){}});});
   if($("admClearChatBtn"))$("admClearChatBtn").addEventListener("click",e=>{e.preventDefault();if(!hasCurrentRoomAdminPower())return;customConfirm("チャット履歴全消去","このルームのチャット履歴をすべて消去しますか？\n（ルーム自体とメンバーは維持されます）","消去する","キャンセル",true).then(async ok=>{if(ok)await clearAllMessages();});});
-  if($("admMembersToggleBtn")&&$("admMembersDrawer"))$("admMembersToggleBtn").addEventListener("click",e=>{e.preventDefault();const d=$("admMembersDrawer"),wb=isAtBottomNear(35);d.style.display=d.style.display==="flex"?"none":"flex";if(wb)snapToBottom(true);updateJumpBtns();});
+  if($("admMembersToggleBtn")&&$("admMembersDrawer"))$("admMembersToggleBtn").addEventListener("click",e=>{e.preventDefault();const d=$("admMembersDrawer");lockViewportTransition(250);d.style.display=d.style.display==="flex"?"none":"flex";if(autoFollow)snapToBottom(true);updateJumpBtns();});
   if($("admTripClearBtn")&&$("admTripInput"))$("admTripClearBtn").addEventListener("click",e=>{e.preventDefault();$("admTripInput").value="";$("admTripInput").focus();});
   if($("admTripAddBtn"))$("admTripAddBtn").addEventListener("click",async e=>{
     e.preventDefault();if(!hasCurrentRoomAdminPower())return;const rawVal=extractTripCode($("admTripInput").value);if(!rawVal||rawVal.length!==6){showToast("⚠️ 6桁のトリップを入力してください");return;}
@@ -1174,7 +1210,7 @@ function stopSmartAutoExitChecker(){if(fallbackIntervalId){clearInterval(fallbac
 function pruneOldMessages(){if(!D.tli)return;while(D.tli.children.length>MAX_CHAT_LOGS){const f=D.tli.firstElementChild;if(!f)break;const mid=f.dataset.mid;if(mid){renderedMwNodes.delete(mid);displayedMsgIds.delete(mid);unreadMsgIds.delete(mid);}f.remove();}}
 function removeMessageElementWithAnim(mid,instant=false){
   const el=renderedMwNodes.get(mid);if(!el)return;
-  const wb=isAtBottomNear(35),pst=D.tl?D.tl.scrollTop:0,psh=D.tl?D.tl.scrollHeight:0;
+  const wb=autoFollow,pst=D.tl?D.tl.scrollTop:0,psh=D.tl?D.tl.scrollHeight:0;
   displayedMsgIds.delete(mid);processingMsgIds.delete(mid);unreadMsgIds.delete(mid);
   if(instant){if(el.parentNode)el.remove();renderedMwNodes.delete(mid);updateUnreadBadge();updateJumpBtns();if(wb)snapToBottom(true);return;}
   el.classList.add("msg-deleting");
@@ -1198,16 +1234,16 @@ async function syncIncrementalDiff(){
     if(rawCandidates.length>0){
       rawCandidates.forEach(m=>processingMsgIds.add(m.id));await Promise.all(rawCandidates.map(m=>decodeMsgPayload(m)));
       rawCandidates.sort((a,b)=>(getMsgTime(a)-getMsgTime(b))||a.id.localeCompare(b.id));
-      const wasAtBottom=(!document.hidden&&isAtBottomNear(35))||(document.hidden&&wasAtBottomBeforeHide);
+      const shouldFollow=isEnteringRoom||(document.hidden?wasAtBottomBeforeHide:autoFollow);
       const newIncomingIds=[];
       rawCandidates.forEach(m=>{
         processingMsgIds.delete(m.id);if(displayedMsgIds.has(m.id))return;
         const el=cMsg(m,false);insertMessageInOrder(el);const msgTime=getMsgTime(m);if(msgTime>latestDisplayedTs)latestDisplayedTs=msgTime;
         const isSomeoneElses=(m.u!==myUid&&m.u!=="system"&&!m.sys);
-        if(isSomeoneElses){if(wasAtBottom&&!document.hidden)newIncomingIds.push(m.id);else{unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}}
+        if(isSomeoneElses){if(shouldFollow&&!document.hidden)newIncomingIds.push(m.id);else{unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}}
       });
       pruneOldMessages();
-      if(isEnteringRoom||(wasAtBottom&&!document.hidden)){snapToBottom(true);unreadMsgIds.clear();if(currentRoomMeta.isDm&&newIncomingIds.length>0)markDmMessagesAsRead(newIncomingIds);}
+      if(shouldFollow&&!document.hidden){autoFollow=true;snapToBottom(true);unreadMsgIds.clear();if(currentRoomMeta.isDm&&newIncomingIds.length>0)markDmMessagesAsRead(newIncomingIds);}
       updateUnreadBadge();updateJumpBtns();
     }
   }catch(e){}finally{isDiffSyncing=false;}
@@ -1223,7 +1259,7 @@ function applyInstantPartnerName(newName){
   if(D.tli)D.tli.querySelectorAll(".mw.other-msg .sender-name").forEach(el=>{if(el.textContent!==newName)el.textContent=newName;});
   if(currentRoomMeta.isDm){safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));if(db&&myUid&&currentRoomId)db.ref(`userDms/${myUid}/${currentRoomId}/partnerName`).set(newName).catch(()=>{});}
 }
-function handleScreenGeometryChange(){clampFloatingPlayerInScreen();if(zoomState.scale>1)clampZoomPositions();if(isJoined&&!document.hidden&&isAtBottomNear(35))snapToBottom(true);updateJumpBtns();}
+function handleScreenGeometryChange(){clampFloatingPlayerInScreen();if(zoomState.scale>1)clampZoomPositions();if(isJoined&&autoFollow&&!document.hidden)snapToBottom(true);updateJumpBtns();}
 if(typeof window!=='undefined'){window.addEventListener("resize",handleScreenGeometryChange);window.addEventListener("orientationchange",()=>setTimeout(handleScreenGeometryChange,120));}
 function syncTabFromLocalStorage(){
   if(isExecutingExit||isExecutingAutoExit||isEnteringRoom)return;
@@ -1234,7 +1270,7 @@ function syncTabFromLocalStorage(){
 if(typeof document!=='undefined'){
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){
-      if(isJoined){wasAtBottomBeforeHide=isAtBottomNear(35);if(isCallingActive)startSmartAutoExitChecker();else stopSmartAutoExitChecker();}
+      if(isJoined){wasAtBottomBeforeHide=autoFollow||isAtBottomNear(35);if(isCallingActive)startSmartAutoExitChecker();else stopSmartAutoExitChecker();}
       return;
     }
     window.scrollTo(0,0);syncTabFromLocalStorage();
@@ -1246,7 +1282,7 @@ if(typeof document!=='undefined'){
     }else if(!isCallingActive){
       if(lastSpeakTs>0&&(getTrueTime()>=lastSpeakTs+ROOM_AUTO_EXIT_MS)){triggerSelfAutoExit(false);return;}
     }
-    if(wasAtBottomBeforeHide){snapToBottom(true);unreadMsgIds.clear();document.title=originalDocumentTitle;if(currentRoomMeta.isDm)markDmMessagesAsRead();}
+    if(wasAtBottomBeforeHide){autoFollow=true;snapToBottom(true);unreadMsgIds.clear();document.title=originalDocumentTitle;if(currentRoomMeta.isDm)markDmMessagesAsRead();}
     updateUnreadBadge();updateJumpBtns();startSmartAutoExitChecker();checkAndTriggerExactAutoExit();
   });
   window.addEventListener("pageshow",()=>{if(!document.hidden){window.scrollTo(0,0);syncTabFromLocalStorage();if(isJoined)checkAndTriggerExactAutoExit();}});
@@ -1404,10 +1440,10 @@ async function loadInitialRoomData(initialPresVal=null){
       });
       if(D.tli)D.tli.appendChild(fragment);pruneOldMessages();
       if(currentRoomMeta.isDm&&latestPartnerName&&!currentRoomMeta.partnerName)applyInstantPartnerName(latestPartnerName);
-      snapToBottom(true);if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
+      autoFollow=true;snapToBottom(true);if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
     }
   }catch(e){console.error("initial load error:",e);}
-  finally{isInitialRenderDone=true;isFirstLoad=false;if(incomingQueue.length>0){for(const m of incomingQueue){if(!displayedMsgIds.has(m.id))await syncSingleMessage(m);}incomingQueue.length=0;}snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),80);setTimeout(()=>{snapToBottom(true);isEnteringRoom=false;if(currentRoomMeta.isDm)markDmMessagesAsRead();if(!isLurking)loadSkyWaySdk().catch(()=>{});},300);if(D.tl){D.tl.classList.remove("instant-ready");D.tl.classList.add("is-ready");}}
+  finally{isInitialRenderDone=true;isFirstLoad=false;if(incomingQueue.length>0){for(const m of incomingQueue){if(!displayedMsgIds.has(m.id))await syncSingleMessage(m);}incomingQueue.length=0;}if(autoFollow)snapToBottom(true);requestAnimationFrame(()=>{if(autoFollow)snapToBottom(true);});setTimeout(()=>{if(autoFollow)snapToBottom(true);},80);setTimeout(()=>{if(autoFollow)snapToBottom(true);isEnteringRoom=false;if(currentRoomMeta.isDm)markDmMessagesAsRead();if(!isLurking)loadSkyWaySdk().catch(()=>{});},300);if(D.tl){D.tl.classList.remove("instant-ready");D.tl.classList.add("is-ready");}}
 }
 function renderApprovedTripsList(trips){const el=$("admTripList");if(!el)return;el.innerHTML="";const entries=Object.entries(trips||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:9.5px;padding:2px;">事前承認トリップはありません</span>`;return;}entries.forEach(([uid,trip])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;";info.textContent=trip;const rmBtn=document.createElement("button");rmBtn.className="btn";rmBtn.style.cssText="background:#334155;color:#fff;font-size:9px;height:20px;padding:0 6px;border-radius:3px;font-weight:bold;";rmBtn.textContent="削除";rmBtn.addEventListener("click",()=>removeApprovedTrip(uid));row.appendChild(info);row.appendChild(rmBtn);el.appendChild(row);});}
 function removeApprovedTrip(uid){if(!db||!currentRoomId||!hasCurrentRoomAdminPower()||currentRoomMeta.isDm)return;const u={};u[`settings/${currentRoomId}/approvedUids/${uid}`]=null;u[`settings/${currentRoomId}/approvedTrips/${uid}`]=null;db.ref().update(u).catch(()=>{});}
@@ -1468,13 +1504,14 @@ function applyRoomSettingsUI(){
 }
 function updateAdminAccordionFields(){const isOff=(currentRoomId==="official");if($("adminAccordionTitle"))$("adminAccordionTitle").textContent=isOff?"⚙️ 公式ルーム設定":"⚙️ ルーム設定";if($("admGeneralSettingsGroup"))$("admGeneralSettingsGroup").style.display="flex";if($("admStopJoin"))$("admStopJoin").checked=roomSettings.newEntriesDisabled;if($("admStopLurk"))$("admStopLurk").checked=roomSettings.lurkDisabled;renderApprovedTripsList(roomSettings.approvedTrips);}
 async function clearAllMessages(){if(!db||!currentRoomId||!hasCurrentRoomAdminPower())return;try{const ct=getTrueTime(),en=await encodeMsgPayload("システム","","管理者によりチャット履歴が消去されました"),u={};localLastClearedTime=ct;u[`settings/${currentRoomId}/last_cleared_at`]=ct;u[`chat/${currentRoomId}`]={[`sys_clear_${myUid}_${ct}`]:{u:"system",c:"#f43f5e",d:en,t:ct,sys:true}};await db.ref().update(u);clearOldMessagesBefore(ct);showToast("チャット履歴を消去しました");}catch(e){showToast("⚠️ 削除に失敗しました");}}
-function resetImagePreview(){pendingImageBase64=null;if($("imgPreviewArea"))$("imgPreviewArea").style.display="none";if($("imgPreviewThumb"))$("imgPreviewThumb").src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";if($("imgPreviewInfo"))$("imgPreviewInfo").textContent="";if($("imgFileInput"))$("imgFileInput").value="";updateJumpBtns();}
+function resetImagePreview(){pendingImageBase64=null;if($("imgPreviewArea"))$("imgPreviewArea").style.display="none";if($("imgPreviewThumb"))$("imgPreviewThumb").src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";if($("imgPreviewInfo"))$("imgPreviewInfo").textContent="";if($("imgFileInput"))$("imgFileInput").value="";if(isJoined&&autoFollow&&!document.hidden)snapToBottom(true);updateJumpBtns();}
 let lastSendAt=0;
 function sendMessage(){
   if(!isJoined||isLurking||!db)return;const rawText=D.mi.value.trim();if(!rawText&&!pendingImageBase64)return;const nowClick=Date.now();if(nowClick-lastSendAt<250)return;lastSendAt=nowClick;
   let text=rawText;if(pendingImageBase64)text=rawText?`${rawText}\n${pendingImageBase64}`:pendingImageBase64;
-  const cid="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();resetImagePreview();
-  touchInteract(true);
+  D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();resetImagePreview();
+  touchInteract(true);autoFollow=true;
+  const cid="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   const localTs=getTrueTime(),localId="local_"+cid,isGA=checkIsGlobalAdmin(),senderName=isGA?"👑 ねづお":(myName||safeLS.get("nz_ni")||"名無し");
   pendingSendMap.set(cid,localId);const localEl=cMsg({id:localId,u:myUid,n:senderName,p:myTrip,c:isGA?"#38bdf8":curColor,m:text,t:localTs},true);localEl.classList.add("is-pending");insertMessageInOrder(localEl);pruneOldMessages();snapToBottom(true);unreadMsgIds.clear();updateUnreadBadge();updateJumpBtns();
   const appendLocalFailMsg=(el,msgHtml)=>{
@@ -1636,7 +1673,7 @@ async function joinRoom(options={}){
   if(!isLurkTarget&&!isOfficialTarget&&!isDmTarget&&!lobbyRoomPass){alert("パスワードを入力してください。");return;}
   const inputName=($("lobbyName")?$("lobbyName").value.trim():"")||myName||safeLS.get("nz_ni")||"";if(inputName){myName=inputName;safeLS.set("nz_ni",inputName);}
   if(!isLurkTarget&&!isOfficialTarget&&!myName&&!checkIsGlobalAdmin()){alert("名前を入力してください。");if($("lobbyName"))$("lobbyName").focus();return;}
-  isEnteringRoom=true;
+  isEnteringRoom=true;autoFollow=true;lockViewportTransition(500);
   try{
     const authRes=await ensureAnonAuthAndTrip();if(!authRes||!authRes.uid||!authRes.trip){isEnteringRoom=false;showToast("🔄 回線を準備しています... もう一度お試しください");return;}
     myUid=authRes.uid;myTrip=authRes.trip;
@@ -1684,13 +1721,18 @@ async function joinRoom(options={}){
         isEnteringRoom=false;showToast("⚠️ この部屋名はすでに使用中です（パスワードが違います）",4000);return;
       }
       if(activePresEntries.length===0&&(Object.keys(rawPresVal).length>0||(settingsSnap&&settingsSnap.exists()))){
-        try{const u={};u[`chat/${safeRoomPath}`]=null;u[`presence/${safeRoomPath}`]=null;u[`settings/${safeRoomPath}`]=null;u[`banlist/${safeRoomPath}`]=null;await db.ref().update(u);settingsSnap=null;val={};rawPresVal={};}catch(err){}
+        try{
+          const deadUids=Object.keys(rawPresVal);
+          if(deadUids.length>0)await Promise.all(deadUids.map(zUid=>db.ref(`presence/${safeRoomPath}/${zUid}`).remove().catch(()=>{})));
+          const u={};u[`chat/${safeRoomPath}`]=null;u[`settings/${safeRoomPath}`]=null;u[`banlist/${safeRoomPath}`]=null;await db.ref().update(u);
+          settingsSnap=null;val={};rawPresVal={};
+        }catch(err){}
       }
     }
 
     let isNewRoom=false;
     roomSettings={newEntriesDisabled:val.newEntriesDisabled||false,lurkDisabled:val.lurkDisabled||false,approvedTrips:val.approvedTrips||{},approvedUids:val.approvedUids||{},creatorUid:val.creatorUid||"",passHash:val.passHash||""};localLastClearedTime=val.last_cleared_at||0;
-    if(isLurking&&isOfficialTarget&&roomSettings.lurkDisabled){isEnteringRoom=false;switchScreen("lobby");showToast("⚠️ 現在、公式ラウンジの閲覧モードは制限されています");return;}
+    if(isLurkTarget&&isOfficialTarget&&roomSettings.lurkDisabled){isEnteringRoom=false;switchScreen("lobby");showToast("⚠️ 現在、公式ラウンジの閲覧モードは制限されています");return;}
 
     if(!isLurkTarget&&!isDmTarget&&(!settingsSnap||!settingsSnap.exists()||!roomSettings.creatorUid)){
       isNewRoom=true;const initCreator=isOfficialTarget?(checkIsGlobalAdmin()?myUid:""):myUid;
@@ -1750,12 +1792,16 @@ async function joinRoom(options={}){
   }catch(e){console.error("joinRoom fatal error:",e);isEnteringRoom=false;showToast("⚠️ 入室に失敗しました。再試行してください");doExit(true,true);}
 }
 function checkAdminHashLogin(){if(window.location.hash==="#admin"){const m=$("adminLoginMod");if(m)m.classList.add("show");const ei=$("adminEmailInput");if(ei)setTimeout(()=>ei.focus(),150);}}
-async function handleSelectedImageFile(file){if(!file)return;if(file.size>20*1024*1024){showToast("⚠️ 画像サイズは20MBまでです");if(D.imgFileInput)D.imgFileInput.value="";return;}try{if(D.imgUploadBtn)D.imgUploadBtn.textContent="⏳";const b64=await compressImageToDataUrl(file,800,800,0.68);pendingImageBase64=b64;if(D.imgPreviewThumb)D.imgPreviewThumb.src=b64;if(D.imgPreviewInfo)D.imgPreviewInfo.textContent=`${file.name||'画像'} (${Math.round(file.size/1024)} KB)`;if(D.imgPreviewArea)D.imgPreviewArea.style.display="flex";updateJumpBtns();}catch(err){showToast("⚠️ 画像の読み込みに失敗しました");resetImagePreview();}finally{if(D.imgUploadBtn)D.imgUploadBtn.textContent="📷";}}
+async function handleSelectedImageFile(file){if(!file)return;if(file.size>20*1024*1024){showToast("⚠️ 画像サイズは20MBまでです");if(D.imgFileInput)D.imgFileInput.value="";return;}try{if(D.imgUploadBtn)D.imgUploadBtn.textContent="⏳";const b64=await compressImageToDataUrl(file,800,800,0.68);pendingImageBase64=b64;if(D.imgPreviewThumb)D.imgPreviewThumb.src=b64;if(D.imgPreviewInfo)D.imgPreviewInfo.textContent=`${file.name||'画像'} (${Math.round(file.size/1024)} KB)`;if(D.imgPreviewArea)D.imgPreviewArea.style.display="flex";if(isJoined&&autoFollow&&!document.hidden)snapToBottom(true);updateJumpBtns();}catch(err){showToast("⚠️ 画像の読み込みに失敗しました");resetImagePreview();}finally{if(D.imgUploadBtn)D.imgUploadBtn.textContent="📷";}}
 
 function initApp(){
   D={joinBtn:$("btnJoin"),sdBtn:$("sdBtn"),ib:$("ib"),exBtn:$("exBtn"),clrBtn:$("clrBtn"),fixedPlayer:$("fixedPlayer"),playerCloseBtn:$("playerCloseBtn"),playerContent:$("playerContent"),tl:$("tl"),tli:$("tl-inner"),unreadBadge:$("unreadBadge"),jumpUpBtn:$("jumpUpBtn"),jumpDownBtn:$("jumpDownBtn"),clrMsgBtn:$("clrMsgBtn"),clrmod:$("clrmod"),imgViewMod:$("imgViewMod"),imgViewSrc:$("imgViewSrc"),imgViewCloseBtn:$("imgViewCloseBtn"),clrCancel:$("clrCancel"),clrOk:$("clrOk"),clrPick2:$("clrPick2"),clrPrev:$("clrPrev"),pcnt:$("pcnt"),pl:$("pl"),mi:$("mi"),clrDot:$("clrDot"),imgFileInput:$("imgFileInput"),imgUploadBtn:$("imgUploadBtn"),imgPreviewArea:$("imgPreviewArea"),imgPreviewThumb:$("imgPreviewThumb"),imgPreviewInfo:$("imgPreviewInfo"),imgPreviewCancelBtn:$("imgPreviewCancelBtn"),zoomViewport:$("zoomViewport")};
   if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
-  if(typeof ResizeObserver!=='undefined'&&D.tli)new ResizeObserver(()=>{if(isEnteringRoom||(!document.hidden&&isAtBottomNear(35)))snapToBottom(true);}).observe(D.tli);
+  if(typeof ResizeObserver!=='undefined'){
+    const tlRo=new ResizeObserver(()=>{if(isJoined&&(isEnteringRoom||autoFollow)&&!document.hidden)snapToBottom(true);});
+    if(D.tli)tlRo.observe(D.tli);
+    if(D.tl)tlRo.observe(D.tl);
+  }
   const pHeader=$("playerHeader");
   if(pHeader&&D.fixedPlayer){
     const onDS=e=>{if(e.target.closest(".p-act-btn"))return;playerDrag.isDragging=true;const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY,r=D.fixedPlayer.getBoundingClientRect();playerDrag.startX=px;playerDrag.startY=py;playerDrag.initialLeft=r.left;playerDrag.initialTop=r.top;},onDM=e=>{if(!playerDrag.isDragging)return;e.preventDefault();const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY;D.fixedPlayer.style.left=Math.min(Math.max(0,playerDrag.initialLeft+(px-playerDrag.startX)),Math.max(0,window.innerWidth-D.fixedPlayer.offsetWidth))+"px";D.fixedPlayer.style.top=Math.min(Math.max(0,playerDrag.initialTop+(py-playerDrag.startY)),Math.max(0,window.innerHeight-D.fixedPlayer.offsetHeight))+"px";},onDE=()=>{playerDrag.isDragging=false;clampFloatingPlayerInScreen();};
@@ -1795,7 +1841,10 @@ function initApp(){
     myName=val;safeLS.set("nz_ni",val);if($("lobbyName"))$("lobbyName").value=val;await syncProfileValues();safeLS.remove("nz_is_lurking");safeLS.remove("nz_last_lurk_time");
     joinRoom({roomId:currentRoomId,roomPass:currentRoomPass,isDm:currentRoomMeta.isDm,partnerTrip:currentRoomMeta.partnerTrip,partnerName:currentRoomMeta.partnerName,targetUid:currentRoomMeta.targetUid,isLurk:false});
   });
-  if($("lurkInlineNameInput"))$("lurkInlineNameInput").addEventListener("input",()=>{const inp=$("lurkInlineNameInput");if(inp&&inp.value.includes("◆"))inp.value=inp.value.replace(/◆/g,"");validateLobbyInputs();});
+  if($("lurkInlineNameInput")){
+    $("lurkInlineNameInput").addEventListener("focus",ensureFocusSnap);
+    $("lurkInlineNameInput").addEventListener("input",()=>{const inp=$("lurkInlineNameInput");if(inp&&inp.value.includes("◆"))inp.value=inp.value.replace(/◆/g,"");validateLobbyInputs();});
+  }
   buildPicker($("lobbyColorGrid"),curColor,"clrc2",v=>{curColor=v;setGlobalColor(curColor);safeLS.set("nz_color",curColor);$("lobbyColorGrid").querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.color===v));syncProfileValues();broadcastTabSync("PROFILE_UPDATE");});
   buildPicker(D.clrPick2,tmpColor,"clrc2",v=>{tmpColor=v;D.clrPick2.querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.color===v));updateModalColorPreview(v);});
   document.querySelectorAll(".fsize-btn").forEach(btn=>btn.addEventListener("click",e=>{e.preventDefault();if(btn.dataset.size){setGlobalFontSize(btn.dataset.size);broadcastTabSync("PROFILE_UPDATE");}}));
@@ -1813,20 +1862,27 @@ function initApp(){
   if(D.mi){
     D.mi.addEventListener("compositionstart",()=>{isComposingInput=true;});
     D.mi.addEventListener("compositionend",()=>{isComposingInput=false;lastCompositionEndAt=Date.now();});
-    D.mi.addEventListener("input",()=>{touchInteract(false);updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";if(isAtBottomNear(35))snapToBottom(true);});
+    D.mi.addEventListener("input",()=>{touchInteract(false);updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";if(isJoined&&autoFollow)snapToBottom(true);});
     D.mi.addEventListener("focus",()=>{setTimeout(()=>window.scrollTo(0,0),40);ensureFocusSnap();});
-    D.mi.addEventListener("blur",()=>{setTimeout(()=>{window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;},80);});
+    D.mi.addEventListener("blur",()=>{lockViewportTransition(350);setTimeout(()=>{window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;if(isJoined&&autoFollow)snapToBottom(true);},90);});
     D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCode===229||(Date.now()-lastCompositionEndAt<50))return;if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
   }
   if(typeof window!=='undefined'&&window.visualViewport){
     const appEl=$("app"),onVR=()=>{
-      if(!appEl)return;const vh=window.visualViewport.height;if(vh>maxSeenViewportHeight)maxSeenViewportHeight=vh;
-      const wasAtB=isAtBottomNear(120),isKb=vh<maxSeenViewportHeight*0.78;
-      document.body.classList.toggle("keyboard-open",isKb);appEl.style.height=isKb?(vh+"px"):"100%";
+      if(!appEl)return;const vv=window.visualViewport,vh=vv.height,ot=Math.max(0,vv.offsetTop||0);
+      if(vh>maxSeenViewportHeight)maxSeenViewportHeight=vh;
+      const isKb=vh<maxSeenViewportHeight*0.78;
+      if(isKb)lockViewportTransition(480);
+      document.body.classList.toggle("keyboard-open",isKb);
+      appEl.style.top=isKb?(ot+"px"):"0px";
+      appEl.style.height=isKb?(vh+"px"):"100%";
       window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;
-      if(isJoined&&wasAtB)ensureFocusSnap();handleScreenGeometryChange();
+      if(isJoined&&autoFollow&&!document.hidden)snapToBottom(true);
+      handleScreenGeometryChange();
     };
-    window.visualViewport.addEventListener('resize',onVR);onVR();
+    window.visualViewport.addEventListener('resize',onVR);
+    window.visualViewport.addEventListener('scroll',onVR);
+    onVR();
   }
   if($("lobbyScreen")){$("lobbyScreen").addEventListener("focusin",e=>{if(e.target&&(e.target.tagName==="INPUT")&&window.innerHeight<=500)setTimeout(()=>{try{e.target.scrollIntoView({behavior:"smooth",block:"center"});}catch(err){}},250);});$("lobbyScreen").addEventListener("focusout",()=>{setTimeout(()=>window.scrollTo(0,0),80);});}
   if(D.clrMsgBtn&&D.mi)D.clrMsgBtn.addEventListener("click",e=>{e.preventDefault();D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();});
@@ -1835,13 +1891,19 @@ function initApp(){
     touchInteract(false);
     if(scrollRaf)return;
     scrollRaf=requestAnimationFrame(()=>{
-      scrollRaf=0;
-      if(!document.hidden&&isAtBottomNear(35)){unreadMsgIds.clear();updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();}
-      updateJumpBtns();
+      scrollRaf=0;if(!D.tl)return;
+      const st=D.tl.scrollTop,atB=isAtBottomNear(35);
+      if(atB){
+        autoFollow=true;
+        if(!document.hidden){unreadMsgIds.clear();updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();}
+      }else if(!isProgrammaticScroll&&!isViewportTransitioning&&!isEnteringRoom){
+        if(st<lastScrollTopVal-4)autoFollow=false;
+      }
+      lastScrollTopVal=st;updateJumpBtns();
     });
   },{passive:true});
-  if(D.jumpUpBtn)D.jumpUpBtn.addEventListener("click",e=>{e.preventDefault();if(D.tl)D.tl.scrollTo({top:0,behavior:"smooth"});});
-  if(D.jumpDownBtn)D.jumpDownBtn.addEventListener("click",e=>{e.preventDefault();snapToBottom();unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();});
+  if(D.jumpUpBtn)D.jumpUpBtn.addEventListener("click",e=>{e.preventDefault();autoFollow=false;if(D.tl)D.tl.scrollTo({top:0,behavior:"smooth"});});
+  if(D.jumpDownBtn)D.jumpDownBtn.addEventListener("click",e=>{e.preventDefault();autoFollow=true;snapToBottom(true);unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();});
   if(D.imgViewCloseBtn&&D.imgViewMod)D.imgViewCloseBtn.addEventListener("click",e=>{e.preventDefault();D.imgViewMod.classList.remove("show");resetZoom(false);});
   window.addEventListener("keydown",e=>{if(e.key==="Escape"){if(D.imgViewMod&&D.imgViewMod.classList.contains("show")){D.imgViewMod.classList.remove("show");resetZoom(false);}else if(D.clrmod&&D.clrmod.classList.contains("show"))D.clrmod.classList.remove("show");else if($("callStartMod")&&$("callStartMod").classList.contains("show"))$("callStartMod").classList.remove("show");else if($("adminLoginMod")&&$("adminLoginMod").classList.contains("show"))$("adminLoginMod").classList.remove("show");}});
   $("btnCopyTrip").addEventListener("click",async e=>{e.preventDefault();if(!myTrip){showToast("⏳ トリップを生成中...");await ensureAnonAuthAndTrip();}if(!myTrip){showToast("⚠️ トリップが生成されていません");return;}const ok=await copyTextToClipboard(myTrip);showToast(ok?"📋 トリップをコピーしました":"⚠️ コピーに失敗しました");});

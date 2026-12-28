@@ -10,19 +10,23 @@
 <meta name="google-site-verification" content="IP8iOO_P7xeLhYvTHosMqjzPaRqemmyNX4LYXPYUKIg" />
 <meta name="referrer" content="no-referrer">
 
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://nezuochat-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+
 <link rel="icon" href="https://nezuosite.github.io/chat/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="https://nezuosite.github.io/chat/icon.png">
 <meta name="apple-mobile-web-app-title" content="NEZUO CHAT">
 <meta name="application-name" content="NEZUO CHAT">
 
 <title>NEZUO CHAT</title>
-<meta name="description" content="NEZUO CHAT（ねづおチャット / ねづちゃ / nezuochat）は、登録不要・ログインなしで今すぐ使える完全無料の匿名使い捨てチャットです。合言葉で仲間だけの暗号化個室（完全使い捨て部屋）を作成可能。写真の位置情報自動削除やブラウザ通話に対応し、30分でログ・画像が物理完全消去されるため、身バレの心配なく安全にご利用いただけます。">
+<meta name="description" content="NEZUO CHAT（ねづおチャット / ねづちゃ / nezuochat）は、登録不要・ログインなしで今すぐ使える完全無料の匿名使い捨てチャットです。部屋名とパスワードで仲間だけの暗号化個室（完全使い捨て部屋）を作成可能。写真の位置情報自動削除やブラウザ通話に対応し、30分でログ・画像が物理完全消去されるため、身バレの心配なく安全にご利用いただけます。">
 <meta name="keywords" content="NEZUO CHAT,nezuo chat,nezuochat,NEZUOCHAT,ねづおチャット,ネヅオチャット,ねずおチャット,ネズオチャット,ねづちゃ,ネヅチャ,ねづチャ,ねずちゃ,ネズチャ,nezuo,NEZUO,根津チャット,使い捨てチャット,完全使い捨て部屋,匿名チャット,合言葉 チャット,身内 チャット 登録なし,トリップ チャット,暗号化 チャット,裏垢 チャット,連絡先交換なし 通話,身バレ防止 チャット,ログが残らない チャット,写真 自動削除 チャット,寝落ち通話 登録なし,ブラウザ 音声通話 アプリなし">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://nezuosite.github.io/chat/">
 
 <meta property="og:title" content="NEZUO CHAT（ねづおチャット）| 登録不要・無料の使い捨てチャット">
-<meta property="og:description" content="登録不要・完全無料の匿名使い捨てチャット。合言葉で完全使い捨て部屋。トリップ直通DM・30分ログ完全消去・ブラウザ通話対応。">
+<meta property="og:description" content="登録不要・完全無料の匿名使い捨てチャット。部屋名とパスワードで完全使い捨て部屋。トリップ直通DM・30分ログ完全消去・ブラウザ通話対応。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nezuosite.github.io/chat/">
 <meta property="og:image" content="https://nezuosite.github.io/chat/icon.png">
@@ -32,7 +36,7 @@
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="NEZUO CHAT（ねづおチャット）">
-<meta name="twitter:description" content="登録不要・完全無料の匿名使い捨てチャット。合言葉で完全使い捨て部屋。30分ログ完全消去・ブラウザ通話対応。">
+<meta name="twitter:description" content="登録不要・完全無料の匿名使い捨てチャット。部屋名とパスワードで完全使い捨て部屋。30分ログ完全消去・ブラウザ通話対応。">
 <meta name="twitter:image" content="https://nezuosite.github.io/chat/icon.png">
 
 <script type="application/ld+json">
@@ -86,13 +90,20 @@
     var s = document.createElement("style");
     s.textContent = "html,body{background:#05070a!important;overflow:hidden!important}#app,.mod-overlay,#toastContainer{display:none!important}#localBlockOverlay{display:flex!important}";
     document.head.appendChild(s);
+    return;
   }
+  try {
+    var hasInv = window.location.hash && window.location.hash !== "#admin" && window.location.hash.length > 1;
+    var hasSes = !hasInv && (localStorage.getItem("nz_is_joined") === "true" || localStorage.getItem("nz_is_lurking") === "true") && !!localStorage.getItem("nz_last_room_id");
+    if (hasSes) {
+      var rs = document.createElement("style");
+      rs.id = "restoreBootStyle";
+      rs.textContent = "#restoreOverlay{display:flex!important}";
+      document.head.appendChild(rs);
+    }
+  } catch (e) {}
 })();
 </script>
-
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -112,6 +123,13 @@ input,textarea,select{font-family:var(--font-stack)!important;font-size:16px!imp
 input::placeholder,textarea::placeholder{color:#64748b!important;opacity:1!important}
 button,.chip,.btn,.jump-btn,.bsd,.bclrm,.open-player-btn,.ib-act-btn{cursor:pointer;font-family:inherit;border:none;background:none;user-select:none;transition:opacity .08s ease,transform .1s cubic-bezier(0.16,1,0.3,1);touch-action:manipulation}
 button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:active,.open-player-btn:active,.ib-act-btn:active{opacity:.65!important;transform:scale(.95)}
+
+@media (hover: hover) {
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.22);border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,0.4)}
+}
 
 #app{position:fixed;inset:0;width:100%;height:100%;display:flex;flex-direction:column;z-index:50;background:var(--bg);overflow:hidden}
 #cp{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:#090d16;position:relative;max-width:960px;width:100%;margin:0 auto;border-left:1px solid var(--bd);border-right:1px solid var(--bd)}
@@ -195,10 +213,10 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
 
 #tl{flex:1;min-height:48px!important;overflow-y:auto;overflow-anchor:auto;padding:12px calc(14px + var(--sar)) 24px calc(14px + var(--sal));background-color:#070a10;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 #tl-inner{display:flex;flex-direction:column;justify-content:flex-start;gap:12px;width:100%;max-width:800px;margin:0 auto;min-height:100%}
-.mw{position:relative;display:flex;flex-direction:column;width:100%;transition:all 0.25s cubic-bezier(0.16,1,0.3,1)}
+.mw{position:relative;display:flex;flex-direction:column;width:100%;transition:opacity 0.22s ease,transform 0.22s cubic-bezier(0.16,1,0.3,1);contain:layout style}
 .mw.is-pending{opacity:.65!important}
 .mw.is-failed{opacity:.9!important}
-.mw.msg-deleting{opacity:0!important;transform:scale(0.9) translateY(-8px)!important;max-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;overflow:hidden!important;pointer-events:none!important;transition:all 0.25s cubic-bezier(0.16,1,0.3,1)!important}
+.mw.msg-deleting{opacity:0!important;transform:scale(0.9) translateY(-8px)!important;max-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;overflow:hidden!important;pointer-events:none!important}
 
 .sender-header{display:inline-flex;align-items:baseline;gap:6px;font-size:var(--f-btn);margin-bottom:3px;padding:0 4px;width:100%;user-select:none}
 .sender-name{font-weight:700}
@@ -225,7 +243,7 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
 .msg-del-btn,.local-del-btn{font-size:9.5px;line-height:1;padding:2px 4px;border-radius:4px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);color:#fda4af;cursor:pointer;margin-top:2px}
 .msg-del-btn:hover,.local-del-btn:hover{background:rgba(244,63,94,0.25)}
 
-.sys-msg{position:relative;text-align:center;font-size:var(--f-base);font-weight:bold;color:#cbd5e1!important;margin:6px auto;background:rgba(255,255,255,.05);padding:5px 12px;border-radius:12px;max-width:92%;word-break:break-all;line-height:1.45;user-select:none}
+.sys-msg{position:relative;text-align:center;font-size:var(--f-base);font-weight:bold;color:#cbd5e1!important;margin:6px auto;background:rgba(255,255,255,.05);padding:5px 12px;border-radius:12px;max-width:92%;word-break:break-all;line-height:1.45;user-select:none;contain:layout style}
 .sys-ts{display:inline-block;font-size:var(--f-sub);color:var(--mu);opacity:.85;margin-left:6px}
 
 #ibTopBar{background:#0f172a;border-top:1px solid var(--bd);padding:5px calc(10px + var(--sar)) 5px calc(10px + var(--sal));display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
@@ -283,7 +301,7 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
 .media-badge{font-size:9.5px;font-weight:900;color:#fff;padding:2px 6px;letter-spacing:0.5px;border-radius:4px}
 .open-player-btn{font-size:var(--f-btn);font-weight:800;color:#cbd5e1;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);padding:4px 10px;border-radius:6px;text-decoration:none;display:inline-flex;align-items:center}
 
-#toastContainer{position:fixed;bottom:68px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(15,23,42,0.96);backdrop-filter:blur(6px);border:1px solid var(--bd);color:var(--tx);padding:7px 16px;border-radius:20px;font-size:var(--f-base);font-weight:bold;z-index:10000;box-shadow:0 4px 14px rgba(0,0,0,0.5);pointer-events:none;opacity:0;display:none}
+#toastContainer{position:fixed;bottom:68px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(15,23,42,0.96);border:1px solid var(--bd);color:var(--tx);padding:7px 16px;border-radius:20px;font-size:var(--f-base);font-weight:bold;z-index:10000;box-shadow:0 4px 14px rgba(0,0,0,0.5);pointer-events:none;opacity:0;display:none}
 #toastContainer.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .mod-overlay{display:flex;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,7,10,0.6)!important;backdrop-filter:blur(4px)!important;z-index:200000;align-items:center;justify-content:center;padding:16px calc(16px + var(--sar)) 16px calc(16px + var(--sal));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,visibility .14s}
 .mod-overlay.show{opacity:1;visibility:visible;pointer-events:auto}
@@ -527,6 +545,21 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
         </div>
       </div>
 
+      <div class="lobby-sec">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <h2 style="border-bottom:none;padding-bottom:0;">🔑 完全使い捨て部屋（暗号化個室）</h2>
+          <button class="btn" id="btnGen" style="background:#334155;color:#fff;font-weight:bold;font-size:11px;height:26px;padding:0 9px;border-radius:6px;flex-shrink:0;" title="部屋名とパスワードをまとめて生成">🎲 ランダム</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <input type="text" id="lobbyRoomName" class="inp" placeholder="部屋名を入力（同じ部屋名の同時使用不可）..." maxlength="25" autocomplete="off">
+          <input type="text" id="lobbyRoomPass" class="inp" placeholder="パスワードを入力（必須）..." maxlength="25" autocomplete="off">
+        </div>
+        <div class="val-warning" id="roomInputWarning">部屋名とパスワードの両方を入力してください</div>
+        <div style="margin-top:2px;">
+          <button class="btn btn-action" id="btnJoin" disabled>必要項目を入力してください</button>
+        </div>
+      </div>
+
       <div class="lobby-sec" style="border-color:#38bdf8;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <h2 style="color:#38bdf8;border-bottom:none;padding-bottom:0;">💬 ダイレクトメッセージ</h2>
@@ -539,21 +572,9 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
         <div id="dmTrayList" class="dm-tray-container"></div>
       </div>
 
-      <div class="lobby-sec">
-        <h2>🔑 完全使い捨て部屋（暗号化個室）</h2>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="lobbyRoomKeyword" class="inp" placeholder="好きな合言葉・部屋名を入力..." maxlength="25" autocomplete="off" style="flex:1;">
-          <button class="btn" id="btnGen" style="background:#334155;color:#fff;font-weight:bold;font-size:12px;padding:0 10px;border-radius:6px;flex-shrink:0;" title="ランダム合言葉">🎲</button>
-        </div>
-        <div class="val-warning" id="roomKeywordWarning">合言葉を入力してください（必須）</div>
-        <div style="margin-top:2px;">
-          <button class="btn btn-action" id="btnJoin" disabled>必要項目を入力してください</button>
-        </div>
-      </div>
-
       <section class="seo-guide-box">
         <h1>NEZUO CHAT とは</h1>
-        <p><strong>NEZUO CHAT（ねづおチャット / ねづちゃ / nezuochat / 根津）</strong>は、会員登録・アプリのインストール・ログインが一切不要で、ブラウザを開くだけで誰でも今すぐ使える<strong>完全無料の匿名・使い捨てチャットツール</strong>です。個人情報の交換なしに、合言葉を決めるだけで暗号化個室（E2EE）や直通DMを瞬時に作成できます。</p>
+        <p><strong>NEZUO CHAT（ねづおチャット / ねづちゃ / nezuochat / 根津）</strong>は、会員登録・アプリのインストール・ログインが一切不要で、ブラウザを開くだけで誰でも今すぐ使える<strong>完全無料の匿名・使い捨てチャットツール</strong>です。個人情報の交換なしに、部屋名とパスワードを決めるだけで暗号化個室（E2EE）や直通DMを瞬時に作成できます。</p>
 
         <h2>目的に合わせた利用モード</h2>
         <div class="room-diff-grid">
@@ -562,12 +583,12 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
             <p>パスワード不要で誰でも気軽に参加・覗き見（閲覧）ができる公開オープンスペース。お試し利用や気軽な雑談に最適です。</p>
           </div>
           <div class="room-diff-card">
-            <h3>💬 トリップ直通DM</h3>
-            <p>相手の6桁トリップを入れるだけで開通する1対1の個別DM。お互い不在でもメッセージを残せ、削除時は相手側・サーバーからも完全リアルタイム消去されます。</p>
+            <h3>🔑 完全使い捨て部屋</h3>
+            <p>部屋名とパスワードで仲間だけで集まる使い捨て個室（E2EE暗号化）。全員が退出して無人になった瞬間にログ・写真が物理完全消去されます。</p>
           </div>
           <div class="room-diff-card">
-            <h3>🔑 完全使い捨て部屋</h3>
-            <p>合言葉を決めて仲間だけで集まる使い捨て個室（E2EE暗号化）。全員が退出して無人になった瞬間にログ・写真が物理完全消去されます。</p>
+            <h3>💬 トリップ直通DM</h3>
+            <p>相手の6桁トリップを入れるだけで開通する1対1の個別DM。お互い不在でもメッセージを残せ、削除時は相手側・サーバーからも完全リアルタイム消去されます。</p>
           </div>
           <div class="room-diff-card">
             <h3>👑 ねづお直通窓口</h3>
@@ -579,13 +600,20 @@ button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:activ
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
 <script>
-const GLOBAL_ADMIN_UID="TO1h6Wl6t7MmWMQkvhhiQBkwx5o1",SKYWAY_APP_ID="58cc3b17-26f0-42bb-96e8-0f557ddf970e",SKYWAY_SECRET_KEY_B64="JoAgxrroO7FX2TckM1ftfCoGL4I6J44jLalRi+WTTGk=",AUTO_EXIT_MS=30*60*1000;
+const GLOBAL_ADMIN_UID="TO1h6Wl6t7MmWMQkvhhiQBkwx5o1",SKYWAY_APP_ID="58cc3b17-26f0-42bb-96e8-0f557ddf970e",SKYWAY_SECRET_KEY_B64="JoAgxrroO7FX2TckM1ftfCoGL4I6J44jLalRi+WTTGk=";
+const ROOM_AUTO_EXIT_MS=30*60*1000,DM_LURK_IDLE_MS=10*60*1000,CALL_SPEAKER_IDLE_MS=120*60*1000,CALL_LISTENER_IDLE_MS=30*60*1000,CALL_ALONE_MS=10*60*1000;
 function generateUuidV4(){if(typeof crypto!=="undefined"&&crypto.randomUUID)return crypto.randomUUID();return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);});}
 function packInviteToken(roomId,roomPass){return`r=${encodeURIComponent(roomId)}&p=${encodeURIComponent(roomPass||"")}`;}
 function unpackInviteToken(hashStr){if(!hashStr)return null;try{if(hashStr.includes("r=")||hashStr.includes("p=")){const p=new URLSearchParams(hashStr),r=p.get("r");if(r)return{roomId:decodeURIComponent(r),roomPass:decodeURIComponent(p.get("p")||"")};}if(hashStr.startsWith("inv/")){let b64=hashStr.substring(4).replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';const binary=atob(b64),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i)^(0x5A^(i%7));const parts=new TextDecoder().decode(bytes).split('\0');if(parts.length>=2)return{roomId:parts[0],roomPass:parts[1]};}if(hashStr.includes(":")&&!hashStr.includes("/")){const idx=hashStr.indexOf(":");return{roomId:decodeURIComponent(hashStr.substring(0,idx)),roomPass:decodeURIComponent(hashStr.substring(idx+1))};}}catch(e){}return null;}
 function base64UrlEncode(str){return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function bufferToBase64Url(buffer){const bytes=new Uint8Array(buffer);let binary='';for(let i=0;i<bytes.byteLength;i++)binary+=String.fromCharCode(bytes[i]);return base64UrlEncode(binary);}
+function uint8ToBase64Chunked(bytes){const CHUNK=0x8000;let parts=[];for(let i=0;i<bytes.length;i+=CHUNK){parts.push(String.fromCharCode.apply(null,bytes.subarray(i,i+CHUNK)));}return btoa(parts.join(""));}
+function base64ToUint8Fast(b64){const bin=atob(b64),len=bin.length,bytes=new Uint8Array(len);for(let i=0;i<len;i++)bytes[i]=bin.charCodeAt(i);return bytes;}
 async function generateSkyWayToken(){try{const now=Math.floor(Date.now()/1000),header={typ:"JWT",alg:"HS256"},payload={jti:generateUuidV4(),iat:now,exp:now+86400,version:3,scope:{appId:SKYWAY_APP_ID,rooms:[{name:"*",methods:["create","close","updateMetadata"],member:{name:"*",methods:["publish","subscribe","updateMetadata"]},sfu:{enabled:true}}]}};const dataToSign=`${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(JSON.stringify(payload))}`,binStr=atob(SKYWAY_SECRET_KEY_B64),keyBytes=new Uint8Array(binStr.length);for(let i=0;i<binStr.length;i++)keyBytes[i]=binStr.charCodeAt(i);const key=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]),signature=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(dataToSign));return`${dataToSign}.${bufferToBase64Url(signature)}`;}catch(err){return null;}}
 let skyWaySdkLoadPromise=null;
 function loadSkyWaySdk(){
@@ -601,6 +629,8 @@ function loadSkyWaySdk(){
   });
   return skyWaySdkLoadPromise;
 }
+let unlockedAudioCtx=null;
+function unlockBrowserAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!unlockedAudioCtx)unlockedAudioCtx=new AC();if(unlockedAudioCtx.state==="suspended")unlockedAudioCtx.resume().catch(()=>{});const o=unlockedAudioCtx.createOscillator(),g=unlockedAudioCtx.createGain();g.gain.value=0;o.connect(g);g.connect(unlockedAudioCtx.destination);o.start(0);o.stop(unlockedAudioCtx.currentTime+0.01);}catch(e){}}
 function showToast(msg,duration=2500){const t=document.getElementById("toastContainer");if(!t)return;t.textContent=msg;t.style.display="inline-flex";requestAnimationFrame(()=>t.classList.add("show"));setTimeout(()=>{t.classList.remove("show");setTimeout(()=>{t.style.display="none";},150);},duration);}
 async function copyTextToClipboard(text){
   if(!text)return false;
@@ -614,11 +644,19 @@ function extractTripCode(val){return val?val.normalize("NFKC").trim().replace(/^
 function isTripPairDmId(roomId){return typeof roomId==="string"&&/^dm_[0-9A-Za-z]{6}_[0-9A-Za-z]{6}$/.test(roomId);}
 function normalizeRoomKeyword(str){return str?str.normalize("NFKC"):"";}
 function getDmUnreadCount(item){if(!item||!item.unreadIds||typeof item.unreadIds!=="object")return 0;return Object.keys(item.unreadIds).length;}
+const supportsWebp=(()=>{try{const c=document.createElement("canvas");return c.toDataURL("image/webp").indexOf("data:image/webp")===0;}catch(e){return false;}})();
+前回の【1/2】の最終行（`const supportsWebp=...`）のすぐ下に、以下をそのまま繋げて保存してください。
 
+```javascript
 (function(){
 try{
-const MAX_CHAT_LOGS=100;
-const safeLS={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}},remove:k=>{try{localStorage.removeItem(k);}catch(e){}}};
+const MAX_CHAT_LOGS=100,INTERACT_THROTTLE_MS=5000;
+const memLS=new Map();
+const safeLS={
+  get:k=>{try{const v=localStorage.getItem(k);return v!==null?v:(memLS.has(k)?memLS.get(k):null);}catch(e){return memLS.has(k)?memLS.get(k):null;}},
+  set:(k,v)=>{memLS.set(k,String(v));try{localStorage.setItem(k,v);}catch(e){}},
+  remove:k=>{memLS.delete(k);try{localStorage.removeItem(k);}catch(e){}}
+};
 let myUid=safeLS.get("nz_cached_uid")||"",myTrip=safeLS.get("nz_cached_trip")||"",originalDocumentTitle="NEZUO CHAT";
 const tabSyncId="tab_"+Math.random().toString(36).substring(2,9);let tabSyncSeq=0,tabChannel=null;
 try{if(typeof BroadcastChannel!=="undefined")tabChannel=new BroadcastChannel("nezuo_tab_sync");}catch(e){tabChannel=null;}
@@ -635,17 +673,19 @@ async function syncMyTripIndex(user){
   if(!user||!user.uid)return;
   const uidChanged=(myUid&&myUid!==user.uid);
   myUid=user.uid;safeLS.set("nz_cached_uid",myUid);myTrip=await makeTripFromUidCached(myUid);safeLS.set("nz_cached_trip",myTrip);
-  if(db&&myTrip&&myTrip.length===7)db.ref(`tripIndex/${myTrip.substring(1)}`).set(myUid).catch(err=>console.warn("tripIndex sync err:",err));
+  if(db&&myTrip&&myTrip.length===7&&safeLS.get("nz_synced_trip_uid")!==myUid){
+    db.ref(`tripIndex/${myTrip.substring(1)}`).set(myUid).then(()=>safeLS.set("nz_synced_trip_uid",myUid)).catch(()=>{});
+  }
   syncProfileValues();initDmTrayListener();
   if(uidChanged&&isJoined){injectAdminUIIfNeeded();applyRoomSettingsUI();}
 }
 function syncMyUserName(nameVal){
   if(!db||!myUid)return;
   const isGA=checkIsGlobalAdmin();
-  if(isGA){db.ref(`userNames/${myUid}`).set("👑 ねづお").catch(()=>{});return;}
-  const clean=(nameVal||"").trim();
-  if(!clean||isReservedAdminName(clean)||clean.length>20)return;
-  db.ref(`userNames/${myUid}`).set(clean).catch(()=>{});
+  const targetVal=isGA?"👑 ねづお":(nameVal||"").trim();
+  if(!targetVal||(!isGA&&(isReservedAdminName(targetVal)||targetVal.length>20)))return;
+  if(safeLS.get("nz_synced_uname_uid")===myUid&&safeLS.get("nz_synced_uname_val")===targetVal)return;
+  db.ref(`userNames/${myUid}`).set(targetVal).then(()=>{safeLS.set("nz_synced_uname_uid",myUid);safeLS.set("nz_synced_uname_val",targetVal);}).catch(()=>{});
 }
 const unsubInitialAuth=auth.onAuthStateChanged(async user=>{unsubInitialAuth();initialAuthResolved=true;if(user&&user.uid){await syncMyTripIndex(user);if(authResolveFunc)authResolveFunc(user);}else{if(authResolveFunc)authResolveFunc(null);}});
 auth.onAuthStateChanged(async user=>{if(initialAuthResolved&&user&&user.uid)await syncMyTripIndex(user);});
@@ -661,35 +701,30 @@ async function ensureAnonAuthAndTrip(retryCount=0){
 }
 const $=id=>document.getElementById(id);
 let D={},myPresenceRef=null,myName=safeLS.get("nz_ni")||"",curColor=safeLS.get("nz_color")||"#f1f5f9",tmpColor=curColor,curFontSize=safeLS.get("nz_font_size")||"medium";
-let currentRoomId="",currentRoomPass="",isJoined=false,isLurking=false,activeKey=null,currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
+let currentRoomId="",currentRoomPass="",currentPassHash="",isJoined=false,isLurking=false,activeKey=null,currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
 const unreadMsgIds=new Set(),displayedMsgIds=new Set(),processingMsgIds=new Set(),pendingSendMap=new Map(),timedOutSendMap=new Map(),decodedPayloadCache=new Map(),decodedPromiseCache=new Map(),tripUidCache=new Map(),tripUidPromiseCache=new Map();
-let serverTimeOffset=0,isOffsetLoaded=false,isFirstLoad=true,isFirebaseListenersBound=false,isEnteringRoom=false,isExecutingExit=false,isComposingInput=false;
+let serverTimeOffset=0,isOffsetLoaded=false,isFirstLoad=true,isFirebaseListenersBound=false,isEnteringRoom=false,isExecutingExit=false,isComposingInput=false,lastCompositionEndAt=0;
 let zoomState={scale:1,posX:0,posY:0,isPinching:false,isDragging:false,startX:0,startY:0,initialDist:0,initialScale:1,initialPosX:0,initialPosY:0,focalX:0,focalY:0,lastSingleTouchTime:0,lastPinchEndTime:0,hasMoved:false};
-let rawPresenceMap={},currentPresenceMap={},isConnectedBound=false,roomSettings={newEntriesDisabled:false,approvedTrips:{},approvedUids:{},creatorUid:"",lurkDisabled:false};
-let localLastClearedTime=0,latestDisplayedTs=0,pendingImageBase64=null,myLastActiveTs=0,isExecutingAutoExit=false,wasAtBottomBeforeHide=true;
-let skywayContext=null,skywayRoom=null,localSkyWayMember=null,localAudioStream=null,localAudioPublication=null,myCallMode="none",isMicMuted=false,isCallingActive=false,callHeartbeatTimer=null;
+let rawPresenceMap={},currentPresenceMap={},isConnectedBound=false,roomSettings={newEntriesDisabled:false,approvedTrips:{},approvedUids:{},creatorUid:"",lurkDisabled:false,passHash:""};
+let localLastClearedTime=0,latestDisplayedTs=0,pendingImageBase64=null,isExecutingAutoExit=false,wasAtBottomBeforeHide=true;
+let lastSpeakTs=0,lastLocalInteractTs=0,lastInteractSaveAt=0,aloneCallStartTs=0,maxSeenViewportHeight=window.innerHeight||600;
+let skywayContext=null,skywayRoom=null,localSkyWayMember=null,localAudioStream=null,localAudioPublication=null,myCallMode="none",isMicMuted=false,isCallingActive=false;
 const remoteAudioMap=new Map(),mediaTitleCache=new Map(),dmUserNamesCache={},dmUserNameRefs=new Map();
 let playerDrag={isDragging:false,startX:0,startY:0,initialLeft:0,initialTop:0};
-const hasCurrentRoomAdminPower=()=>{if(currentRoomMeta.isDm)return false;const realUid=auth.currentUser?auth.currentUser.uid:myUid;if(!realUid||!currentRoomId)return false;return currentRoomId==="official"?checkIsGlobalAdmin():(roomSettings.creatorUid&&realUid===roomSettings.creatorUid);};
+const hasCurrentRoomAdminPower=()=>{if(!isJoined||currentRoomMeta.isDm)return false;const realUid=auth.currentUser?auth.currentUser.uid:myUid;if(!realUid||!currentRoomId)return false;return currentRoomId==="official"?checkIsGlobalAdmin():(roomSettings.creatorUid&&realUid===roomSettings.creatorUid);};
 const _txtEnc=(typeof TextEncoder!=='undefined')?new TextEncoder():null,_txtDec=(typeof TextDecoder!=='undefined')?new TextDecoder():null;
 const E2EE={
   hasCrypto:(typeof window!=='undefined'&&window.crypto&&window.crypto.subtle),keyCache:new Map(),
   async deriveKey(passcode){if(!passcode)return null;const norm=passcode.normalize('NFKC');if(this.keyCache.has(norm))return this.keyCache.get(norm);if(!this.hasCrypto)return null;try{const hash=await crypto.subtle.digest("SHA-256",_txtEnc.encode(norm)),key=await crypto.subtle.importKey("raw",hash,{name:"AES-GCM"},false,["encrypt","decrypt"]);this.keyCache.set(norm,key);return key;}catch(e){return null;}},
-  async encrypt(text,key){if(!text)return"";if(!key||!this.hasCrypto)return"[PLAIN]::"+text;try{const iv=crypto.getRandomValues(new Uint8Array(12)),encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,_txtEnc.encode(text)),combined=new Uint8Array(12+encrypted.byteLength);combined.set(iv);combined.set(new Uint8Array(encrypted),12);return btoa(String.fromCharCode.apply(null,combined));}catch(e){return"[PLAIN]::"+text;}},
-  async decrypt(base64Text,key){if(!base64Text)return"";if(base64Text.startsWith("[PLAIN]::"))return base64Text.substring(9);if(!key||!this.hasCrypto)return base64Text;let combined;try{const binary=atob(base64Text);combined=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)combined[i]=binary.charCodeAt(i);}catch(e){return base64Text;}if(combined.length<28)return base64Text;try{const iv=combined.slice(0,12),ciphertext=combined.slice(12),decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv:iv},key,ciphertext);return _txtDec.decode(decrypted);}catch(e){return base64Text;}}
+  async encrypt(text,key){if(!text)return"";if(!key||!this.hasCrypto)return"[PLAIN]::"+text;try{const iv=crypto.getRandomValues(new Uint8Array(12)),encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,_txtEnc.encode(text)),combined=new Uint8Array(12+encrypted.byteLength);combined.set(iv);combined.set(new Uint8Array(encrypted),12);return uint8ToBase64Chunked(combined);}catch(e){return"[PLAIN]::"+text;}},
+  async decrypt(base64Text,key){if(!base64Text)return"";if(base64Text.startsWith("[PLAIN]::"))return base64Text.substring(9);if(!key||!this.hasCrypto)return base64Text;let combined;try{combined=base64ToUint8Fast(base64Text);}catch(e){return base64Text;}if(combined.length<28)return base64Text;try{const iv=combined.slice(0,12),ciphertext=combined.slice(12),decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv:iv},key,ciphertext);return _txtDec.decode(decrypted);}catch(e){return base64Text;}}
 };
 async function makeTripFromUidCached(uid){
   if(!uid||uid==="system")return"";
   if(tripUidCache.has(uid))return tripUidCache.get(uid);
   if(tripUidPromiseCache.has(uid))return tripUidPromiseCache.get(uid);
-  const p=window.makeTripFromUid(uid).then(res=>{
-    tripUidPromiseCache.delete(uid);
-    if(tripUidCache.size>250)tripUidCache.delete(tripUidCache.keys().next().value);
-    tripUidCache.set(uid,res);
-    return res;
-  }).catch(err=>{tripUidPromiseCache.delete(uid);throw err;});
-  tripUidPromiseCache.set(uid,p);
-  return p;
+  const p=window.makeTripFromUid(uid).then(res=>{tripUidPromiseCache.delete(uid);if(tripUidCache.size>250)tripUidCache.delete(tripUidCache.keys().next().value);tripUidCache.set(uid,res);return res;}).catch(err=>{tripUidPromiseCache.delete(uid);throw err;});
+  tripUidPromiseCache.set(uid,p);return p;
 }
 async function encodeMsgPayload(name,trip,msg,customKey=activeKey){return E2EE.encrypt(JSON.stringify({n:name,p:trip,m:msg}),customKey);}
 async function decodeMsgPayload(m){
@@ -699,17 +734,7 @@ async function decodeMsgPayload(m){
     if(decodedPayloadCache.has(m.d)){const p=decodedPayloadCache.get(m.d);m.n=p.n;m.p=authenticTrip;m.m=p.m;return m;}
     let pPromise=decodedPromiseCache.get(m.d);
     if(!pPromise){
-      pPromise=(async()=>{
-        try{
-          const parsed=JSON.parse(await E2EE.decrypt(m.d,activeKey));
-          const res={n:parsed.n||"",m:parsed.m||""};
-          if(decodedPayloadCache.size>200)decodedPayloadCache.delete(decodedPayloadCache.keys().next().value);
-          decodedPayloadCache.set(m.d,res);
-          return res;
-        }catch(e){
-          return{n:m.u==="system"?"システム":"不明",m:"[復号エラー]"};
-        }finally{decodedPromiseCache.delete(m.d);}
-      })();
+      pPromise=(async()=>{try{const parsed=JSON.parse(await E2EE.decrypt(m.d,activeKey)),res={n:parsed.n||"",m:parsed.m||""};if(decodedPayloadCache.size>200)decodedPayloadCache.delete(decodedPayloadCache.keys().next().value);decodedPayloadCache.set(m.d,res);return res;}catch(e){return{n:m.u==="system"?"システム":"不明",m:"[復号エラー]"};}finally{decodedPromiseCache.delete(m.d);}})();
       decodedPromiseCache.set(m.d,pPromise);
     }
     const res=await pPromise;m.n=res.n;m.p=authenticTrip;m.m=res.m;return m;
@@ -726,7 +751,7 @@ const getTrueTime=()=>{const t=Date.now()+serverTimeOffset;return isNaN(t)?Date.
 const fDT_parts=ts=>{if(!ts||typeof ts!=="number")return{date:"--/--/--(--)",time:"--:--:--"};const d=new Date(ts);if(isNaN(d.getTime()))return{date:"--/--/--(--)",time:"--:--:--"};const pad=n=>String(n).padStart(2,"0");return{date:`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}(${["日","月","火","水","木","金","土"][d.getDay()]})`,time:`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};};
 window.sha256=async str=>{if(E2EE.hasCrypto){try{const hash=await window.crypto.subtle.digest("SHA-256",_txtEnc.encode(str));return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){}}let h1=0x811c9dc5,h2=0xcbf29ce4;for(let i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193);h2=Math.imul(h2^str.charCodeAt(i),0x01000193);}return(h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0');};
 window.makeTripFromUid=async uid=>{if(!uid)return"";const hex=await window.sha256(uid),chars="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";let tripStr="";for(let i=0;i<6;i++)tripStr+=chars[parseInt(hex.substring(i*2,i*2+2),16)%62];return"◆"+tripStr;};
-function compressImageToDataUrl(file,maxWidth=800,maxHeight=800,quality=0.65){
+function compressImageToDataUrl(file,maxWidth=800,maxHeight=800,quality=0.68){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
     reader.onload=e=>{
@@ -735,10 +760,8 @@ function compressImageToDataUrl(file,maxWidth=800,maxHeight=800,quality=0.65){
         let w=img.width,h=img.height;
         if(w>maxWidth||h>maxHeight){if(w>h){h=Math.round((h*maxWidth)/w);w=maxWidth;}else{w=Math.round((w*maxHeight)/h);h=maxHeight;}}
         const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
-        const ctx=canvas.getContext("2d");
-        ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
-        ctx.drawImage(img,0,0,w,h);
-        resolve(canvas.toDataURL("image/jpeg",quality));
+        const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL(supportsWebp?"image/webp":"image/jpeg",quality));
       };
       img.onerror=reject;img.src=e.target.result;
     };
@@ -752,10 +775,10 @@ function fetchAndApplyMediaTitle(url,elId){
   else if(isNico){fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{if(d&&d.title){if(mediaTitleCache.size>100)mediaTitleCache.delete(mediaTitleCache.keys().next().value);mediaTitleCache.set(url,d.title);const el=document.getElementById(elId);if(el)el.textContent=d.title;}}).catch(()=>{});}
 }
 function renderMessageBody(text){
-  if(!text)return"";const reg=/(https?:\/\/[^\s\n<>"]+|data:image\/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+)/gi;
+  if(!text)return"";const reg=/(https?:\/\/[^\s\n<>"]+|data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)/gi;
   return text.split(reg).map((part,i)=>{
     if(i%2===0)return escapeHtml(part);const url=part;
-    if(url.startsWith("data:image/")||/\.(jpeg|jpg|gif|png|webp)($|\?)/i.test(url)){const s=escapeHtml(url);return`<div style="margin-top:2px;"><img class="inline-img safe-img-click" src="${s}" data-url="${s}" alt="画像" loading="lazy"></div>`;}
+    if(url.startsWith("data:image/")||/\.(jpeg|jpg|gif|png|webp)($|\?)/i.test(url)){const s=escapeHtml(url);return`<div style="margin-top:2px;"><img class="inline-img safe-img-click" src="${s}" data-url="${s}" alt="画像" loading="lazy" decoding="async"></div>`;}
     const cUrl=escapeHtml(url),isYtL=/youtube\.com\/live\/([a-zA-Z0-9_-]+)/i.test(url),isYtS=/youtube\.com\/shorts\/([a-zA-Z0-9_-]+)/i.test(url),isYtV=!isYtL&&!isYtS&&/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))/i.test(url),isNico=/(?:nicovideo\.jp\/watch\/|nico\.ms\/)(sm\d+|so\d+|nm\d+|1\d+)/i.test(url),isAudio=/\.(mp3|wav|ogg|m4a|aac)($|\?)/i.test(url),isTiktok=/(?:tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com)/i.test(url),isInsta=/instagram\.com\/(?:p|reel|tv)/i.test(url);
     if(isYtL||isYtS||isYtV||isNico||isAudio){let b="YouTube",type="youtube",bg="#e11d48";if(isYtL){b="YouTube Live";type="youtube-live";}else if(isYtS){b="Shorts";type="yt-shorts";}else if(isNico){b="ニコニコ動画";type="niconico";bg="#0284c7";}else if(isAudio){b="Audio";type="audio";bg="#10b981";}const titleElId="m_title_"+Math.random().toString(36).substring(2,9);if(isYtL||isYtS||isYtV||isNico)setTimeout(()=>fetchAndApplyMediaTitle(url,titleElId),10);return`<div class="media-link-container"><div class="media-inline-row"><span class="media-badge" style="background:${bg};">${b}</span><a id="${titleElId}" href="${cUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;word-break:break-all;">${cUrl}</a><button class="open-player-btn safe-player-click" data-url="${cUrl}" data-type="${type}">▶ 再生</button></div></div>`;}
     if(isTiktok||isInsta){const b=isTiktok?"TikTok":"Instagram",bg=isTiktok?"#010101":"linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)";return`<div class="media-link-container"><div class="media-inline-row"><span class="media-badge" style="background:${bg};">${b}</span><a href="${cUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;word-break:break-all;">${cUrl}</a><a class="open-player-btn" href="${cUrl}" target="_blank" rel="noopener noreferrer">↗ 開く</a></div></div>`;}
@@ -784,6 +807,17 @@ function updateJumpBtns(){if(!D.tl||!D.jumpUpBtn||!D.jumpDownBtn)return;const st
 function clearChatUIOnly(){if(D.tli)D.tli.innerHTML="";displayedMsgIds.clear();processingMsgIds.clear();unreadMsgIds.clear();renderedMwNodes.clear();decodedPayloadCache.clear();decodedPromiseCache.clear();pendingSendMap.clear();timedOutSendMap.clear();updateUnreadBadge();updateJumpBtns();}
 function clearOldMessagesBefore(cutoffTs){if(!D.tli)return;Array.from(D.tli.children).forEach(c=>{const ts=parseInt(c.dataset.ts||"0",10),mid=c.dataset.mid;if(ts<cutoffTs){if(mid){renderedMwNodes.delete(mid);displayedMsgIds.delete(mid);unreadMsgIds.delete(mid);}c.remove();}});updateUnreadBadge();updateJumpBtns();}
 
+function hideRoomHeaderElements(){
+  if($("pcnt")){$("pcnt").textContent="";$("pcnt").style.display="none";}
+  if($("pl")){$("pl").innerHTML="";$("pl").style.display="none";}
+  if($("roomStatusBadges")){$("roomStatusBadges").innerHTML="";$("roomStatusBadges").style.display="none";}
+  if($("callBar"))$("callBar").style.display="none";
+  if($("callToggleBtn"))$("callToggleBtn").style.display="none";
+  if($("exBtn"))$("exBtn").style.display="none";
+  if($("inviteBtn"))$("inviteBtn").style.display="none";
+  if($("lurkPromptBar"))$("lurkPromptBar").style.display="none";
+}
+
 function markDmMessagesAsRead(candidateIds=null){
   if(!isJoined||!currentRoomMeta.isDm||!db||!myUid||!currentRoomId)return;
   if(document.hidden||!isAtBottomNear(35))return;
@@ -793,26 +827,16 @@ function markDmMessagesAsRead(candidateIds=null){
   serverUnread.forEach(id=>{if(displayedMsgIds.has(id))idsToClear.add(id);});
   if(Array.isArray(candidateIds))candidateIds.forEach(id=>{if(id&&displayedMsgIds.has(id))idsToClear.add(id);});
   if(idsToClear.size===0)return;
-  const u={};
-  idsToClear.forEach(id=>{u[`userDms/${myUid}/${currentRoomId}/unreadIds/${id}`]=null;});
+  const u={};idsToClear.forEach(id=>{u[`userDms/${myUid}/${currentRoomId}/unreadIds/${id}`]=null;});
   db.ref().update(u).catch(()=>{});
 }
 
 async function destroyRoomIfEmpty(roomId){if(!roomId||roomId==="official"||roomId.startsWith("dm_")||!db)return;try{const pSnap=await db.ref(`presence/${roomId}`).once("value"),val=pSnap.val();if(!val||Object.keys(val).length===0){const u={};u[`chat/${roomId}`]=null;u[`presence/${roomId}`]=null;u[`settings/${roomId}`]=null;u[`banlist/${roomId}`]=null;await db.ref().update(u);}}catch(e){}}
 async function syncCallStatusToFirebase(mode,muted){myCallMode=mode;isMicMuted=muted;if(isLurking||currentRoomMeta.isDm||!isJoined||!db||!currentRoomId||!myUid)return;try{await db.ref(`presence/${currentRoomId}/${myUid}`).update({callMode:mode,isMuted:muted});}catch(e){}}
 
-function startCallHeartbeat(){
-  stopCallHeartbeat();
-  callHeartbeatTimer=setInterval(()=>{
-    if(!isCallingActive||!isJoined||isLurking||!db||!currentRoomId||!myUid)return;
-    const now=getTrueTime();
-    updateLastPostTime(now);
-    db.ref(`presence/${currentRoomId}/${myUid}/t`).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
-  },10*60*1000);
-}
-function stopCallHeartbeat(){if(callHeartbeatTimer){clearInterval(callHeartbeatTimer);callHeartbeatTimer=null;}}
 function syncCallControlUI(){
   const callBar=$("callBar"),statusText=$("callStatusText"),callToggleBtn=$("callToggleBtn"),micBtn=$("callMicBtn"),switchBtn=$("callModeSwitchBtn");
+  if(!isJoined){if(callBar)callBar.style.display="none";if(callToggleBtn)callToggleBtn.style.display="none";return;}
   if(!isCallingActive){
     if(callBar)callBar.style.display="none";
     if(callToggleBtn){callToggleBtn.textContent=isLurking?"🎧 聴くだけ通話":"📞 通話";callToggleBtn.style.background="#0284c7";}
@@ -821,9 +845,7 @@ function syncCallControlUI(){
   if(callBar)callBar.style.display="flex";
   if(callToggleBtn){callToggleBtn.textContent="📞 切断";callToggleBtn.style.background="#e11d48";}
   if(isLurking){
-    if(micBtn)micBtn.style.display="none";
-    if(switchBtn)switchBtn.style.display="none";
-    if(statusText)statusText.textContent="🎧 試聴中";
+    if(micBtn)micBtn.style.display="none";if(switchBtn)switchBtn.style.display="none";if(statusText)statusText.textContent="🎧 試聴中";
   }else if(myCallMode==="speaker"){
     if(micBtn){micBtn.style.display="inline-flex";micBtn.textContent=isMicMuted?"🔇 ミュート中":"🎤 マイクON";micBtn.classList.toggle("active",isMicMuted);}
     if(switchBtn){switchBtn.style.display="inline-flex";switchBtn.textContent="🎧 聞くだけ";}
@@ -836,7 +858,7 @@ function syncCallControlUI(){
 }
 
 async function leaveSkyWayCall(){
-  stopCallHeartbeat();
+  aloneCallStartTs=0;
   remoteAudioMap.forEach(a=>{try{if(a.srcObject&&a.srcObject.getTracks)a.srcObject.getTracks().forEach(t=>t.stop());a.pause();a.srcObject=null;a.remove();}catch(e){}});remoteAudioMap.clear();
   if(localAudioPublication){try{await localAudioPublication.cancel();}catch(e){}localAudioPublication=null;}
   if(localAudioStream){try{localAudioStream.track.stop();}catch(e){}localAudioStream=null;}
@@ -845,14 +867,15 @@ async function leaveSkyWayCall(){
   skywayRoom=null;isCallingActive=false;await syncCallStatusToFirebase("none",false);
   if('mediaSession'in navigator)navigator.mediaSession.playbackState="none";
   syncCallControlUI();
+  if(isJoined&&document.hidden)stopSmartAutoExitChecker();
 }
 async function startSkyWayCall(targetMode="speaker"){
+  unlockBrowserAudio();
   if(isCallingActive){await leaveSkyWayCall();return;}if(isLurking)targetMode="listener";
   const callBar=$("callBar"),statusText=$("callStatusText");
   if(callBar)callBar.style.display="flex";if(statusText)statusText.textContent="📞 通話モジュール読込中...";
   try{
-    const sdk=await loadSkyWaySdk();
-    const{SkyWayContext,SkyWayRoom,SkyWayStreamFactory}=sdk;
+    const sdk=await loadSkyWaySdk();const{SkyWayContext,SkyWayRoom,SkyWayStreamFactory}=sdk;
     if(statusText)statusText.textContent="📞 通話接続中...";
     const token=await generateSkyWayToken();
     if(token){skywayContext=await SkyWayContext.Create(token);}
@@ -867,11 +890,16 @@ async function startSkyWayCall(targetMode="speaker"){
       isMicMuted=false;await syncCallStatusToFirebase("listener",false);
     }
     if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:"NEZUO 通話中",artist:isLurking?"閲覧専用リスナー":(targetMode==="speaker"?"スピーカー参加":"リスナー参加"),album:"NEZUO CHAT"});navigator.mediaSession.playbackState="playing";}
-    isCallingActive=true;startCallHeartbeat();syncCallControlUI();
+    isCallingActive=true;touchInteract(true);aloneCallStartTs=(skywayRoom.members&&skywayRoom.members.length<=1)?Date.now():0;
+    syncCallControlUI();startSmartAutoExitChecker();
+    const updateAlone=()=>{if(!skywayRoom)return;const cnt=skywayRoom.members?skywayRoom.members.length:1;if(cnt<=1){if(!aloneCallStartTs)aloneCallStartTs=Date.now();}else{aloneCallStartTs=0;}};
+    skywayRoom.onMemberJoined.add(updateAlone);skywayRoom.onMemberLeft.add(updateAlone);
     const subscribeTrack=async publication=>{
       if(!localSkyWayMember||publication.publisher.id===localSkyWayMember.id||publication.contentType!=="audio"||remoteAudioMap.has(publication.id))return;
       const{stream}=await localSkyWayMember.subscribe(publication.id),audioEl=document.createElement("audio");
-      audioEl.srcObject=new MediaStream([stream.track]);audioEl.autoplay=true;audioEl.playsInline=true;document.body.appendChild(audioEl);audioEl.play().catch(()=>{});remoteAudioMap.set(publication.id,audioEl);
+      audioEl.srcObject=new MediaStream([stream.track]);audioEl.autoplay=true;audioEl.playsInline=true;document.body.appendChild(audioEl);
+      audioEl.play().catch(()=>{showToast("🔊 音声再生のため画面をタップしてください",3500);});
+      remoteAudioMap.set(publication.id,audioEl);
       stream.track.addEventListener("ended",()=>{if(remoteAudioMap.has(publication.id)){const el=remoteAudioMap.get(publication.id);try{if(el.srcObject&&el.srcObject.getTracks)el.srcObject.getTracks().forEach(t=>t.stop());}catch(e){}el.srcObject=null;el.remove();remoteAudioMap.delete(publication.id);}});
     };
     skywayRoom.publications.forEach(subscribeTrack);skywayRoom.onStreamPublished.add(e=>subscribeTrack(e.publication));
@@ -879,6 +907,7 @@ async function startSkyWayCall(targetMode="speaker"){
   }catch(err){console.error("SkyWay error:",err);showToast("⚠️ 通話接続に失敗しました: "+(err.message||"マイク権限エラー"));await leaveSkyWayCall();}
 }
 async function toggleCallRoleWithConfirm(){
+  unlockBrowserAudio();
   if(!isCallingActive||isLurking||!skywayRoom||!localSkyWayMember)return;
   if(myCallMode==="speaker"){
     if(!await customConfirm("聞くだけモードへ切替","聞くだけモードに切り替えますか？\nマイクが停止し、相手に声が届かなくなります。","切り替える","キャンセル"))return;
@@ -902,114 +931,175 @@ async function removePresenceWithLock(roomId,uid,checkExpiredOnly=false){
   try{
     let prevSnap=null;
     const res=await ref.transaction(cur=>{
-      if(!cur)return;
-      if(checkExpiredOnly){const t=parseInt(cur.t,10);if(!isNaN(t)&&t>0&&now<t+AUTO_EXIT_MS)return;}
+      if(cur===null){prevSnap=null;return null;}
+      if(checkExpiredOnly){const t=parseInt(cur.t,10);if(!isNaN(t)&&t>0&&now<t+ROOM_AUTO_EXIT_MS)return;}
       prevSnap=cur;return null;
     });
-    return{committed:res.committed,val:prevSnap||res.snapshot.val()};
+    return{committed:res.committed&&prevSnap!==null,val:prevSnap};
   }catch(e){return{committed:false,val:null};}
 }
+
+function touchInteract(force=false){
+  if(!isJoined)return;
+  const now=Date.now();
+  lastLocalInteractTs=now;
+  if(!force&&(now-lastInteractSaveAt<INTERACT_THROTTLE_MS))return;
+  lastInteractSaveAt=now;
+  safeLS.set("nz_last_interact_time",String(now));
+  if(isLurking)safeLS.set("nz_last_lurk_time",String(now));
+}
+const updateLastSpeakTime=t=>{lastSpeakTs=t;safeLS.set("nz_last_post_time",String(t));};
+
 async function doExit(isAuto=false,isSilent=false,keepCall=false){
   if(isExecutingExit)return;isExecutingExit=true;
   try{
-    const wasLurking=isLurking||(safeLS.get("nz_is_lurking")==="true"),prevIsDm=currentRoomMeta.isDm,hadJoined=isJoined,prevRoomId=currentRoomId;
-    isJoined=false;isLurking=false;stopSmartAutoExitChecker();closePlayer();
-    ["nz_is_joined","nz_is_lurking","nz_current_room_id","nz_last_room_id","nz_last_room_pass","nz_last_dm_meta","nz_session_start_time","nz_last_post_time","nz_last_lurk_time"].forEach(k=>safeLS.remove(k));
-    currentRoomId="";currentRoomPass="";activeKey=null;myLastActiveTs=0;currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
-    clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}switchScreen("lobby");validateLobbyInputs();
+    const wasLurking=isLurking||(safeLS.get("nz_is_lurking")==="true"),prevIsDm=currentRoomMeta.isDm,hadJoined=isJoined,prevRoomId=currentRoomId,prevKey=activeKey;
+    isJoined=false;isLurking=false;
+    detachFirebaseListeners();stopSmartAutoExitChecker();closePlayer();
+    ["nz_is_joined","nz_is_lurking","nz_current_room_id","nz_last_room_id","nz_last_room_pass","nz_last_dm_meta","nz_session_start_time","nz_last_post_time","nz_last_lurk_time","nz_last_interact_time"].forEach(k=>safeLS.remove(k));
+    currentRoomId="";currentRoomPass="";currentPassHash="";activeKey=null;lastSpeakTs=0;lastLocalInteractTs=0;aloneCallStartTs=0;
+    currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
+    clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
+    switchScreen("lobby");hideRoomHeaderElements();validateLobbyInputs();
     if(!keepCall){try{await leaveSkyWayCall();}catch(e){}}
-    if(hadJoined&&!wasLurking&&!isAuto&&!isSilent&&prevRoomId&&db&&myUid){
+    if(hadJoined&&!wasLurking&&!isAuto&&!isSilent&&!prevIsDm&&prevRoomId&&db&&myUid){
       try{
-        const tx=await removePresenceWithLock(prevRoomId,myUid,false);
-        if(tx.committed&&!prevIsDm){
-          const exitTs=getTrueTime(),cleanName=checkIsGlobalAdmin()?"👑 ねづお":(myName||safeLS.get("nz_ni")||"名無し").trim(),encExit=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" が退出しました");
-          await db.ref(`chat/${prevRoomId}/sys_exit_${myUid}_${exitTs}`).set({u:"system",c:"#f43f5e",d:encExit,t:exitTs,sys:true});
-        }
-        if(!prevIsDm)await destroyRoomIfEmpty(prevRoomId);
+        const exitTs=getTrueTime(),cleanName=checkIsGlobalAdmin()?"👑 ねづお":(myName||safeLS.get("nz_ni")||"名無し").trim();
+        const encExit=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" が退出しました",prevKey);
+        const u={};u[`presence/${prevRoomId}/${myUid}`]=null;u[`chat/${prevRoomId}/sys_exit_${myUid}_${exitTs}`]={u:"system",c:"#f43f5e",d:encExit,t:exitTs,sys:true};
+        await db.ref().update(u).catch(()=>{});
+        await destroyRoomIfEmpty(prevRoomId);
       }catch(e){}
     }
-    detachFirebaseListeners();
     if(!isSilent)broadcastTabSync("ROOM_EXIT",{isAuto});
   }finally{isExecutingExit=false;}
 }
-async function processAutoExitForUser(targetUid,userData,targetRoomId=currentRoomId){
-  if(!db||!targetRoomId||!userData||targetUid===myUid)return;
+
+async function processAutoExitForUser(targetUid,userData,targetRoomId=currentRoomId,allowSelf=false){
+  if(!db||!targetRoomId||!userData||(!allowSelf&&targetUid===myUid))return;
   const roomId=targetRoomId,isDm=roomId.startsWith("dm_");
+  if(isDm)return;
   try{
     const tx=await removePresenceWithLock(roomId,targetUid,true);if(!tx.committed)return;
-    const prev=tx.val||userData,rawBase=parseInt(prev.t,10)||(getTrueTime()-AUTO_EXIT_MS),exactExpiryTime=rawBase+AUTO_EXIT_MS;
-    if(!isDm){
-      const userName=(targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(prev.n||"名無し").trim(),userTrip=(prev.p||"").trim();
-      const encD=await encodeMsgPayload("システム","",`${userName} ${userTrip}`.trim()+" が自動退室しました（30分無発言）");
-      await db.ref(`chat/${roomId}/sys_autoexit_${targetUid}_${exactExpiryTime}`).set({u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true}).catch(()=>{});
-      await destroyRoomIfEmpty(roomId);
-    }
+    const prev=tx.val||userData,rawBase=parseInt(prev.t,10)||(getTrueTime()-ROOM_AUTO_EXIT_MS),exactExpiryTime=rawBase+ROOM_AUTO_EXIT_MS;
+    const userName=(targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(prev.n||"名無し").trim(),userTrip=(prev.p||"").trim();
+    const encD=await encodeMsgPayload("システム","",`${userName} ${userTrip}`.trim()+" が自動退室しました（30分無発言）");
+    await db.ref(`chat/${roomId}/sys_autoexit_${targetUid}_${exactExpiryTime}`).set({u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true}).catch(()=>{});
+    await destroyRoomIfEmpty(roomId);
   }catch(e){console.error("autoExit user err:",e);}
 }
-async function triggerSelfAutoExit(){
+
+async function triggerSelfAutoExit(forceImmediate=false){
   if(isExecutingAutoExit||isExecutingExit||!isJoined||!db||!currentRoomId||!myUid)return;
   isExecutingAutoExit=true;stopSmartAutoExitChecker();
-  if(isLurking){await doExit(true,false);isExecutingAutoExit=false;return;}
-  const roomId=currentRoomId,uid=myUid,isDm=currentRoomMeta.isDm||roomId.startsWith("dm_");
+  if(isLurking||currentRoomMeta.isDm){await doExit(true,true);isExecutingAutoExit=false;return;}
+  const roomId=currentRoomId,uid=myUid,roomKey=activeKey;
   try{
-    const tx=await removePresenceWithLock(roomId,uid,true);
-    if(tx.committed&&!isDm){
-      const prev=tx.val||{},cleanName=checkIsGlobalAdmin()?"👑 ねづお":(myName||safeLS.get("nz_ni")||prev.n||"名無し").trim(),cleanTrip=myTrip||"";
-      let rawBase=parseInt(prev.t,10)||myLastActiveTs;if(!rawBase||rawBase<=0)rawBase=getTrueTime()-AUTO_EXIT_MS;
-      const exactExpiryTime=rawBase+AUTO_EXIT_MS,encD=await encodeMsgPayload("システム","",`${cleanName} ${cleanTrip}`.trim()+" が自動退室しました（30分無発言）");
-      await db.ref(`chat/${roomId}/sys_autoexit_${uid}_${exactExpiryTime}`).set({u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true}).catch(()=>{});
+    const pSnap=await db.ref(`presence/${roomId}/${uid}`).once("value").catch(()=>null);
+    if(pSnap&&pSnap.exists()){
+      const prev=pSnap.val()||{},now=getTrueTime(),pt=parseInt(prev.t,10);
+      if(forceImmediate||isNaN(pt)||pt<=0||(now>=pt+ROOM_AUTO_EXIT_MS)){
+        const cleanName=checkIsGlobalAdmin()?"👑 ねづお":(myName||safeLS.get("nz_ni")||prev.n||"名無し").trim(),cleanTrip=myTrip||"";
+        let rawBase=(!isNaN(pt)&&pt>0)?pt:lastSpeakTs;if(!rawBase||rawBase<=0)rawBase=now-ROOM_AUTO_EXIT_MS;
+        const exactExpiryTime=forceImmediate?now:(rawBase+ROOM_AUTO_EXIT_MS);
+        const reason=forceImmediate?" が自動退室しました（通話無操作終了）":" が自動退室しました（30分無発言）";
+        const encD=await encodeMsgPayload("システム","",`${cleanName} ${cleanTrip}`.trim()+reason,roomKey);
+        const u={};u[`presence/${roomId}/${uid}`]=null;u[`chat/${roomId}/sys_autoexit_${uid}_${exactExpiryTime}`]={u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true};
+        await db.ref().update(u).catch(()=>{});
+      }
     }
-    if(!isDm)await destroyRoomIfEmpty(roomId);
+    await destroyRoomIfEmpty(roomId);
   }finally{await doExit(true,false);isExecutingAutoExit=false;}
 }
+
 async function checkAndTriggerExactAutoExit(){
   if(!isJoined||!db||!currentRoomId||isExecutingAutoExit||isExecutingExit)return;
-  const nowTrue=getTrueTime();
-  if(isCallingActive&&!isLurking){
-    if(myLastActiveTs>0&&(nowTrue-myLastActiveTs>=12*60*1000)){
-      updateLastPostTime(nowTrue);
-      db.ref(`presence/${currentRoomId}/${myUid}/t`).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
+  const nowTrue=getTrueTime(),nowLocal=Date.now();
+
+  if(isLurking||currentRoomMeta.isDm){
+    if(lastLocalInteractTs>0&&(nowLocal-lastLocalInteractTs>=DM_LURK_IDLE_MS)){
+      await doExit(true,true);
     }
     return;
   }
-  if(myLastActiveTs>0&&(nowTrue>=myLastActiveTs+AUTO_EXIT_MS)){await triggerSelfAutoExit();return;}
-  if(!isLurking&&!currentRoomMeta.isDm){
-    const expiredList=Object.entries(rawPresenceMap).filter(([id,u])=>{if(id===myUid||!u)return false;if(u.callMode==="speaker"||u.callMode==="listener")return false;const pt=parseInt(u.t,10);return isNaN(pt)||pt<=0||(nowTrue>=pt+AUTO_EXIT_MS);});
-    if(expiredList.length>0)await Promise.all(expiredList.map(([id,u])=>processAutoExitForUser(id,u)));
+
+  if(isCallingActive){
+    const memberCnt=(skywayRoom&&skywayRoom.members)?skywayRoom.members.length:1;
+    if(memberCnt<=1){if(!aloneCallStartTs)aloneCallStartTs=nowLocal;}else{aloneCallStartTs=0;}
+    if(aloneCallStartTs>0&&(nowLocal-Math.max(aloneCallStartTs,lastLocalInteractTs)>=CALL_ALONE_MS)){
+      showToast("📞 通話相手がいないため通話を終了しました",3500);
+      await leaveSkyWayCall();
+      return;
+    }
+    const idleLimit=(myCallMode==="speaker")?CALL_SPEAKER_IDLE_MS:CALL_LISTENER_IDLE_MS;
+    if(lastLocalInteractTs>0&&(nowLocal-lastLocalInteractTs>=idleLimit)){
+      await triggerSelfAutoExit(true);
+      return;
+    }
+    if(lastSpeakTs>0&&(nowTrue-lastSpeakTs>=10*60*1000)){
+      updateLastSpeakTime(nowTrue);
+      db.ref(`presence/${currentRoomId}/${myUid}/t`).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
+    }
+  }else{
+    if(lastSpeakTs>0&&(nowTrue>=lastSpeakTs+ROOM_AUTO_EXIT_MS)){await triggerSelfAutoExit(false);return;}
   }
+
+  const expiredList=Object.entries(rawPresenceMap).filter(([id,u])=>{if(id===myUid||!u)return false;const pt=parseInt(u.t,10);return isNaN(pt)||pt<=0||(nowTrue>=pt+ROOM_AUTO_EXIT_MS);});
+  if(expiredList.length>0)await Promise.all(expiredList.map(([id,u])=>processAutoExitForUser(id,u,currentRoomId,false)));
 }
-async function cleanupExpiredMembersBeforeJoin(roomId,roomPass=""){
-  if(!db||!roomId)return;const isDm=roomId.startsWith("dm_");
-  try{
-    const snap=await db.ref(`presence/${roomId}`).once("value"),pVal=snap.val()||{},now=getTrueTime(),expired=Object.entries(pVal).filter(([uid,u])=>{if(!u)return false;const pt=parseInt(u.t,10);return isNaN(pt)||pt<=0||(now>=pt+AUTO_EXIT_MS);});
-    if(expired.length===0)return;const tempKey=(roomId==="official"||!roomPass)?null:await E2EE.deriveKey(roomPass);
-    await Promise.all(expired.map(async([zUid,zData])=>{
-      const tx=await removePresenceWithLock(roomId,zUid,true);
-      if(tx.committed&&!isDm){
-        const prev=tx.val||zData,rawBase=parseInt(prev.t,10)||(now-AUTO_EXIT_MS),exactExpiryTime=rawBase+AUTO_EXIT_MS,name=(zUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(prev.n||"名無し").trim(),trip=(prev.p||"").trim();
-        const encD=await encodeMsgPayload("システム","",`${name} ${trip}`.trim()+" が自動退室しました（30分無発言）",tempKey);
-        await db.ref(`chat/${roomId}/sys_autoexit_${zUid}_${exactExpiryTime}`).set({u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true}).catch(()=>{});
-      }
-    }));
-  }catch(err){console.error("cleanup error:",err);}
+
+async function cleanupExpiredMembersFromMap(roomId,pVal,tempKey){
+  if(!db||!roomId||roomId.startsWith("dm_")||!pVal)return;
+  const now=getTrueTime(),expired=Object.entries(pVal).filter(([uid,u])=>{if(!u)return false;const pt=parseInt(u.t,10);return isNaN(pt)||pt<=0||(now>=pt+ROOM_AUTO_EXIT_MS);});
+  if(expired.length===0)return;
+  await Promise.all(expired.map(async([zUid,zData])=>{
+    const tx=await removePresenceWithLock(roomId,zUid,true);
+    if(tx.committed){
+      const prev=tx.val||zData,rawBase=parseInt(prev.t,10)||(now-ROOM_AUTO_EXIT_MS),exactExpiryTime=rawBase+ROOM_AUTO_EXIT_MS,name=(zUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(prev.n||"名無し").trim(),trip=(prev.p||"").trim();
+      const encD=await encodeMsgPayload("システム","",`${name} ${trip}`.trim()+" が自動退室しました（30分無発言）",tempKey);
+      await db.ref(`chat/${roomId}/sys_autoexit_${zUid}_${exactExpiryTime}`).set({u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true}).catch(()=>{});
+    }
+  }));
 }
+
 async function performHierarchicalCleanup(){
   if(!db||!myUid||!checkIsGlobalAdmin())return;const now=getTrueTime();
   try{
     const presSnap=await db.ref("presence").once("value"),presVal=presSnap.val()||{};
     for(const[rId,members]of Object.entries(presVal)){
       if(!members)continue;let activeCount=0;
-      for(const[uId,uData]of Object.entries(members)){const t=parseInt(uData&&uData.t,10);if(!t||now-t>=AUTO_EXIT_MS)db.ref(`presence/${rId}/${uId}`).remove().catch(()=>{});else activeCount++;}
+      for(const[uId,uData]of Object.entries(members)){const t=parseInt(uData&&uData.t,10);if(!t||now-t>=ROOM_AUTO_EXIT_MS)db.ref(`presence/${rId}/${uId}`).remove().catch(()=>{});else activeCount++;}
       if(activeCount===0&&rId!=="official"&&!rId.startsWith("dm_")){const del={};del[`chat/${rId}`]=null;del[`presence/${rId}`]=null;del[`settings/${rId}`]=null;del[`banlist/${rId}`]=null;db.ref().update(del).catch(()=>{});}
     }
   }catch(e){}
 }
+
 async function syncSingleMessage(m){
   if(!m||!m.id||displayedMsgIds.has(m.id)||processingMsgIds.has(m.id))return;processingMsgIds.add(m.id);
   try{
     await decodeMsgPayload(m);processingMsgIds.delete(m.id);
     const matchedLocalId=m.cid?(pendingSendMap.get(m.cid)||timedOutSendMap.get(m.cid)):null;
-    if(matchedLocalId){pendingSendMap.delete(m.cid);timedOutSendMap.delete(m.cid);const localEl=renderedMwNodes.get(matchedLocalId);if(localEl){localEl.remove();renderedMwNodes.delete(matchedLocalId);displayedMsgIds.delete(matchedLocalId);}}
+    if(matchedLocalId){
+      pendingSendMap.delete(m.cid);timedOutSendMap.delete(m.cid);
+      const localEl=renderedMwNodes.get(matchedLocalId);
+      if(localEl){
+        localEl.classList.remove("is-pending","is-failed");
+        const errN=localEl.querySelector(".local-err-note");if(errN)errN.remove();
+        const lDel=localEl.querySelector(".local-del-btn");if(lDel)lDel.remove();
+        const ts=getMsgTime(m),dt=fDT_parts(ts);
+        localEl.dataset.mid=m.id;localEl.dataset.ts=ts;
+        renderedMwNodes.delete(matchedLocalId);renderedMwNodes.set(m.id,localEl);
+        displayedMsgIds.delete(matchedLocalId);displayedMsgIds.add(m.id);
+        const tsD=localEl.querySelector(".ts-date"),tsT=localEl.querySelector(".ts-time");
+        if(tsD)tsD.textContent=dt.date;if(tsT)tsT.textContent=dt.time;
+        const meta=localEl.querySelector(".bubble-meta");
+        if(meta&&!meta.querySelector(".msg-del-btn")&&(hasCurrentRoomAdminPower()||(!isLurking&&m.u===myUid))){
+          const delBtn=document.createElement("button");delBtn.className="msg-del-btn";delBtn.dataset.mid=m.id;delBtn.title="発言を削除";delBtn.textContent="🗑";meta.appendChild(delBtn);
+        }
+        if(ts>latestDisplayedTs)latestDisplayedTs=ts;
+        updateJumpBtns();return;
+      }
+    }
     if(displayedMsgIds.has(m.id))return;
     if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"&&m.u!==GLOBAL_ADMIN_UID&&m.n&&m.n!==currentRoomMeta.partnerName)applyInstantPartnerName(m.n);
     const wasAtBottom=!document.hidden&&isAtBottomNear(35);
@@ -1026,6 +1116,7 @@ async function syncSingleMessage(m){
     pruneOldMessages();updateUnreadBadge();updateJumpBtns();
   }catch(e){processingMsgIds.delete(m.id);}
 }
+
 function injectAdminUIIfNeeded(){
   const hasAdminPower=hasCurrentRoomAdminPower(),btnMount=$("adminBtnMount"),accMount=$("adminAccordionMount");if(!btnMount||!accMount)return;
   if(!hasAdminPower||currentRoomMeta.isDm){btnMount.innerHTML="";accMount.innerHTML="";return;}
@@ -1050,20 +1141,20 @@ function bindAdminUIListeners(){
     catch(err){console.error("admTripAdd error:",err);showToast("⚠️ 登録エラー: "+(err.code||err.message||"失敗"),4000);}finally{btn.disabled=false;btn.textContent="追加";}
   });
 }
+
 let fallbackIntervalId=null;
-function startSmartAutoExitChecker(){if(fallbackIntervalId)clearInterval(fallbackIntervalId);fallbackIntervalId=setInterval(checkAndTriggerExactAutoExit,1000);}
+function startSmartAutoExitChecker(){
+  if(fallbackIntervalId)clearInterval(fallbackIntervalId);
+  const ms=(document.hidden&&isCallingActive)?30000:1000;
+  fallbackIntervalId=setInterval(checkAndTriggerExactAutoExit,ms);
+}
 function stopSmartAutoExitChecker(){if(fallbackIntervalId){clearInterval(fallbackIntervalId);fallbackIntervalId=null;}}
 function pruneOldMessages(){if(!D.tli)return;while(D.tli.children.length>MAX_CHAT_LOGS){const f=D.tli.firstElementChild;if(!f)break;const mid=f.dataset.mid;if(mid){renderedMwNodes.delete(mid);displayedMsgIds.delete(mid);unreadMsgIds.delete(mid);}f.remove();}}
 function removeMessageElementWithAnim(mid,instant=false){
   const el=renderedMwNodes.get(mid);if(!el)return;
   const wb=isAtBottomNear(35),pst=D.tl?D.tl.scrollTop:0,psh=D.tl?D.tl.scrollHeight:0;
   displayedMsgIds.delete(mid);processingMsgIds.delete(mid);unreadMsgIds.delete(mid);
-  if(instant){
-    if(el.parentNode)el.remove();
-    renderedMwNodes.delete(mid);updateUnreadBadge();updateJumpBtns();
-    if(wb)snapToBottom(true);
-    return;
-  }
+  if(instant){if(el.parentNode)el.remove();renderedMwNodes.delete(mid);updateUnreadBadge();updateJumpBtns();if(wb)snapToBottom(true);return;}
   el.classList.add("msg-deleting");
   setTimeout(()=>{if(el.parentNode)el.remove();renderedMwNodes.delete(mid);updateUnreadBadge();updateJumpBtns();if(wb)snapToBottom(true);else if(D.tl){const hd=psh-D.tl.scrollHeight;if(hd>0&&el.offsetTop<pst)D.tl.scrollTop=Math.max(0,pst-hd);}},250);
 }
@@ -1072,10 +1163,11 @@ async function syncIncrementalDiff(){
   if(!isJoined||!currentRoomId||!db||isDiffSyncing||isFirstLoad)return;isDiffSyncing=true;
   try{
     db.goOnline();const roomId=currentRoomId;
-    const tasks=[db.ref(`settings/${roomId}`).once("value"),db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value"),syncServerOffset(),db.ref(`presence/${roomId}`).once("value")];
-    const results=await Promise.all(tasks),sVal=(results[0]&&results[0].val())||{},chatSnap=results[1],presSnap=results[3],sc=sVal.last_cleared_at||0;
+    const tasks=[db.ref(`settings/${roomId}`).once("value"),db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value")];
+    if(!currentRoomMeta.isDm)tasks.push(db.ref(`presence/${roomId}`).once("value"));
+    const results=await Promise.all(tasks),sVal=(results[0]&&results[0].val())||{},chatSnap=results[1],presSnap=results[2],sc=sVal.last_cleared_at||0;
     if(sc>localLastClearedTime){localLastClearedTime=sc;clearOldMessagesBefore(sc);latestDisplayedTs=sc;}
-    if(presSnap){handlePresenceUpdate(presSnap.val()||{});checkAndTriggerExactAutoExit();}
+    if(presSnap&&isJoined){handlePresenceUpdate(presSnap.val()||{});checkAndTriggerExactAutoExit();}
     const serverMsgIdSet=new Set(),rawCandidates=[];
     chatSnap.forEach(c=>{const m=c.val();if(m){m.id=c.key;serverMsgIdSet.add(m.id);if(!displayedMsgIds.has(m.id)&&!processingMsgIds.has(m.id))rawCandidates.push(m);}});
     const toRemove=Array.from(displayedMsgIds).filter(mId=>!serverMsgIdSet.has(mId)&&!mId.startsWith("local_"));
@@ -1090,10 +1182,7 @@ async function syncIncrementalDiff(){
         processingMsgIds.delete(m.id);if(displayedMsgIds.has(m.id))return;
         const el=cMsg(m,false);insertMessageInOrder(el);const msgTime=getMsgTime(m);if(msgTime>latestDisplayedTs)latestDisplayedTs=msgTime;
         const isSomeoneElses=(m.u!==myUid&&m.u!=="system"&&!m.sys);
-        if(isSomeoneElses){
-          if(wasAtBottom&&!document.hidden)newIncomingIds.push(m.id);
-          else{unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}
-        }
+        if(isSomeoneElses){if(wasAtBottom&&!document.hidden)newIncomingIds.push(m.id);else{unreadMsgIds.add(m.id);if(document.hidden)document.title=`(${unreadMsgIds.size}) ${originalDocumentTitle}`;}}
       });
       pruneOldMessages();
       if(isEnteringRoom||(wasAtBottom&&!document.hidden)){snapToBottom(true);unreadMsgIds.clear();if(currentRoomMeta.isDm&&newIncomingIds.length>0)markDmMessagesAsRead(newIncomingIds);}
@@ -1110,10 +1199,7 @@ function applyInstantPartnerName(newName){
     lt.innerHTML=`NEZUO CHAT<span class="sub-room">${escapeHtml(sub)}</span>`;
   }
   if(D.tli)D.tli.querySelectorAll(".mw.other-msg .sender-name").forEach(el=>{if(el.textContent!==newName)el.textContent=newName;});
-  if(currentRoomMeta.isDm){
-    safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));
-    if(db&&myUid&&currentRoomId)db.ref(`userDms/${myUid}/${currentRoomId}/partnerName`).set(newName).catch(()=>{});
-  }
+  if(currentRoomMeta.isDm){safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));if(db&&myUid&&currentRoomId)db.ref(`userDms/${myUid}/${currentRoomId}/partnerName`).set(newName).catch(()=>{});}
 }
 function handleScreenGeometryChange(){clampFloatingPlayerInScreen();if(zoomState.scale>1)clampZoomPositions();if(isJoined&&!document.hidden&&isAtBottomNear(35))snapToBottom(true);updateJumpBtns();}
 if(typeof window!=='undefined'){window.addEventListener("resize",handleScreenGeometryChange);window.addEventListener("orientationchange",()=>setTimeout(handleScreenGeometryChange,120));}
@@ -1126,31 +1212,22 @@ function syncTabFromLocalStorage(){
 if(typeof document!=='undefined'){
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){
-      if(isJoined){
-        wasAtBottomBeforeHide=isAtBottomNear(35);
-        stopSmartAutoExitChecker();
-      }
+      if(isJoined){wasAtBottomBeforeHide=isAtBottomNear(35);if(isCallingActive)startSmartAutoExitChecker();else stopSmartAutoExitChecker();}
       return;
     }
     window.scrollTo(0,0);syncTabFromLocalStorage();
     if(!isJoined)return;
-    const bt=Math.max(parseInt(safeLS.get("nz_session_start_time")||"0",10),parseInt(safeLS.get("nz_last_post_time")||"0",10),parseInt(safeLS.get("nz_last_lurk_time")||"0",10)),nowTrue=Date.now();
-    if(!isCallingActive&&bt>0&&(nowTrue-bt>=AUTO_EXIT_MS)){
-      if(isLurking)doExit(true,true);else triggerSelfAutoExit();
-      return;
+    const nowLocal=Date.now();
+    if(isLurking||currentRoomMeta.isDm){
+      if(lastLocalInteractTs>0&&(nowLocal-lastLocalInteractTs>=DM_LURK_IDLE_MS)){doExit(true,true);return;}
+      touchInteract(true);
+    }else if(!isCallingActive){
+      if(lastSpeakTs>0&&(getTrueTime()>=lastSpeakTs+ROOM_AUTO_EXIT_MS)){triggerSelfAutoExit(false);return;}
     }
-    if(isLurking){myLastActiveTs=getTrueTime();safeLS.set("nz_last_lurk_time",Date.now().toString());}
-    if(wasAtBottomBeforeHide){
-      snapToBottom(true);
-      unreadMsgIds.clear();
-      document.title=originalDocumentTitle;
-      if(currentRoomMeta.isDm)markDmMessagesAsRead();
-    }
-    updateUnreadBadge();updateJumpBtns();
-    if(!isLurking)startSmartAutoExitChecker();
-    checkAndTriggerExactAutoExit();
+    if(wasAtBottomBeforeHide){snapToBottom(true);unreadMsgIds.clear();document.title=originalDocumentTitle;if(currentRoomMeta.isDm)markDmMessagesAsRead();}
+    updateUnreadBadge();updateJumpBtns();startSmartAutoExitChecker();checkAndTriggerExactAutoExit();
   });
-  window.addEventListener("pageshow",()=>{if(!document.hidden){window.scrollTo(0,0);syncTabFromLocalStorage();if(isJoined&&!isLurking)checkAndTriggerExactAutoExit();}});
+  window.addEventListener("pageshow",()=>{if(!document.hidden){window.scrollTo(0,0);syncTabFromLocalStorage();if(isJoined)checkAndTriggerExactAutoExit();}});
   window.addEventListener("focus",()=>{if(!document.hidden){window.scrollTo(0,0);syncTabFromLocalStorage();}});
   window.addEventListener("online",()=>{if(isJoined)syncIncrementalDiff();});
 }
@@ -1169,12 +1246,12 @@ const updateClrMsgBtnVisibility=()=>{if(D.clrMsgBtn&&D.mi)D.clrMsgBtn.classList.
 const validateLobbyInputs=()=>{
   const isGlobalAdmin=checkIsGlobalAdmin(),nameInput=$("lobbyName");
   if(isGlobalAdmin&&nameInput){nameInput.value="👑 ねづお";nameInput.disabled=true;nameInput.style.color="#38bdf8";myName="ねづお";safeLS.set("nz_ni","ねづお");}
-  const name=nameInput?nameInput.value.trim():"",roomKeyword=$("lobbyRoomKeyword")?$("lobbyRoomKeyword").value.trim():"",nameWarn=$("nameWarning"),roomWarn=$("roomKeywordWarning"),isReserved=!isGlobalAdmin&&isReservedAdminName(name);
+  const name=nameInput?nameInput.value.trim():"",roomName=$("lobbyRoomName")?$("lobbyRoomName").value.trim():"",roomPass=$("lobbyRoomPass")?$("lobbyRoomPass").value.trim():"",nameWarn=$("nameWarning"),roomWarn=$("roomInputWarning"),isReserved=!isGlobalAdmin&&isReservedAdminName(name);
   if(nameWarn){if(isReserved){nameWarn.innerHTML="⚠️ この名前は管理者専用のため使用できません";nameWarn.style.display="block";}else{nameWarn.innerHTML="名前を入力してください（1文字以上）";nameWarn.style.display=!name?"block":"none";}}
-  if(roomWarn)roomWarn.style.display=!roomKeyword?"block":"none";
-  const isNameValid=(!isReserved&&name.length>0),isGroupRoomValid=(isNameValid&&roomKeyword.length>0),btnOfficial=$("btnJoinOfficial"),btnJoin=$("btnJoin"),dmTripInp=$("dmTargetTripInput"),btnStartDm=$("btnStartDm"),inlineInput=$("lurkInlineNameInput"),upgradeBtn=$("btnUpgradeToJoin");
+  if(roomWarn)roomWarn.style.display=(!roomName||!roomPass)?"block":"none";
+  const isNameValid=(!isReserved&&name.length>0),isGroupRoomValid=(isNameValid&&roomName.length>0&&roomPass.length>0),btnOfficial=$("btnJoinOfficial"),btnJoin=$("btnJoin"),dmTripInp=$("dmTargetTripInput"),btnStartDm=$("btnStartDm"),inlineInput=$("lurkInlineNameInput"),upgradeBtn=$("btnUpgradeToJoin");
   if(btnOfficial){btnOfficial.disabled=!isNameValid;btnOfficial.classList.toggle("ready",isNameValid);btnOfficial.textContent=isReserved?"使用不可の名":(!isNameValid?"🏢 参加 (要名前)":"🚀 公式に参加");}
-  if(btnJoin){btnJoin.disabled=!isGroupRoomValid;btnJoin.classList.toggle("ready",isGroupRoomValid);btnJoin.textContent=isReserved?"使用できない名前です":(!isGroupRoomValid?"必要項目を入力してください":"🚀 ルームに入る / 作成");}
+  if(btnJoin){btnJoin.disabled=!isGroupRoomValid;btnJoin.classList.toggle("ready",isGroupRoomValid);btnJoin.textContent=isReserved?"使用できない名前です":(!isGroupRoomValid?"名前・部屋名・パスワードを入力":"🚀 ルームに入る / 作成");}
   if(dmTripInp&&btnStartDm){const tVal=extractTripCode(dmTripInp.value),isTripValid=tVal.length===6&&(!myTrip||tVal!==myTrip.replace("◆",""));btnStartDm.disabled=!(isNameValid&&isTripValid);btnStartDm.style.background=(isNameValid&&isTripValid)?"#0284c7":"#334155";btnStartDm.textContent=!isNameValid?"要名前入力":"開通する";}
   if(inlineInput&&upgradeBtn){const iv=inlineInput.value.trim(),ni=normalizeNameForCompare(iv),ir=!isGlobalAdmin&&isReservedAdminName(iv),dup=Object.values(currentPresenceMap).some(u=>u&&u.id!==myUid&&normalizeNameForCompare(u.n)===ni);if(!iv){upgradeBtn.disabled=true;upgradeBtn.textContent="参加する";}else if(ir){upgradeBtn.disabled=true;upgradeBtn.textContent="使用不可";}else if(dup){upgradeBtn.disabled=true;upgradeBtn.textContent="使用中";}else{upgradeBtn.disabled=false;upgradeBtn.textContent="参加する";}}
 };
@@ -1189,37 +1266,23 @@ const syncProfileValues=async()=>{
 let dmTrayRef=null,dmTrayUid="",cachedDmMap={},lastDmTraySig="";
 function formatDmShortTime(ts){if(!ts||typeof ts!=="number")return"";const d=new Date(ts);if(isNaN(d.getTime()))return"";const now=new Date(getTrueTime()),pad=n=>String(n).padStart(2,"0"),hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`;if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate())return`今日 ${hm}`;return`${d.getMonth()+1}/${d.getDate()} ${hm}`;}
 function syncLobbyDmNameWatchers(dmsData){
-  if(!db)return;
-  const neededUids=new Set();
+  if(!db)return;const neededUids=new Set();
   Object.values(dmsData||{}).forEach(item=>{if(item&&item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID)neededUids.add(item.targetUid);});
   dmUserNameRefs.forEach((ref,uid)=>{if(!neededUids.has(uid)){ref.off("value");dmUserNameRefs.delete(uid);}});
-  neededUids.forEach(uid=>{
-    if(dmUserNameRefs.has(uid))return;
-    const ref=db.ref(`userNames/${uid}`);
-    dmUserNameRefs.set(uid,ref);
-    ref.on("value",snap=>{const v=snap.val();if(v&&typeof v==="string"&&dmUserNamesCache[uid]!==v){dmUserNamesCache[uid]=v;renderDmTray(cachedDmMap);}});
-  });
+  neededUids.forEach(uid=>{if(dmUserNameRefs.has(uid))return;const ref=db.ref(`userNames/${uid}`);dmUserNameRefs.set(uid,ref);ref.on("value",snap=>{const v=snap.val();if(v&&typeof v==="string"&&dmUserNamesCache[uid]!==v){dmUserNamesCache[uid]=v;renderDmTray(cachedDmMap);}});});
 }
 function initDmTrayListener(){if(!db||!myUid)return;if(dmTrayRef&&dmTrayUid===myUid)return;if(dmTrayRef){dmTrayRef.off();dmTrayRef=null;}dmTrayUid=myUid;cachedDmMap={};lastDmTraySig="";dmTrayRef=db.ref(`userDms/${myUid}`);dmTrayRef.on("value",snap=>{cachedDmMap=snap.val()||{};syncLobbyDmNameWatchers(cachedDmMap);renderDmTray(cachedDmMap);if(isJoined&&currentRoomMeta.isDm)markDmMessagesAsRead();});}
 function renderDmTray(dmsData){
   const container=$("dmTrayList");if(!container)return;
-  const isGlobalAdmin=checkIsGlobalAdmin();
-  const entries=Object.entries(dmsData||{}).filter(([rId,item])=>item&&(isGlobalAdmin||rId!==`dm_${myUid}`));
+  const isGlobalAdmin=checkIsGlobalAdmin(),entries=Object.entries(dmsData||{}).filter(([rId,item])=>item&&(isGlobalAdmin||rId!==`dm_${myUid}`));
   entries.sort((a,b)=>(b[1].lastTs||0)-(a[1].lastTs||0));
   const sigParts=[isGlobalAdmin?"GA":"U"];
   if(!isGlobalAdmin){const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null;sigParts.push(`N:${getDmUnreadCount(nd)}:${nd&&nd.lastTs||0}`);}
-  entries.forEach(([dmRoomId,item])=>{
-    const live=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])||"";
-    const dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(live||item.partnerName||item.partnerTrip||"相手");
-    sigParts.push(`${dmRoomId}:${dn}:${getDmUnreadCount(item)}:${item.lastTs||0}`);
-  });
-  const sig=sigParts.join("|");
-  if(sig===lastDmTraySig)return;
-  lastDmTraySig=sig;
+  entries.forEach(([dmRoomId,item])=>{const live=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])||"",dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(live||item.partnerName||item.partnerTrip||"相手");sigParts.push(`${dmRoomId}:${dn}:${getDmUnreadCount(item)}:${item.lastTs||0}`);});
+  const sig=sigParts.join("|");if(sig===lastDmTraySig)return;lastDmTraySig=sig;
   const prevScrollTop=container.scrollTop,frag=document.createDocumentFragment();
   if(!isGlobalAdmin){
-    const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null,nu=getDmUnreadCount(nd);
-    const nt=nd&&nd.lastTs?formatDmShortTime(nd.lastTs):"お問い合わせ・要望窓口",ar=document.createElement("div");
+    const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null,nu=getDmUnreadCount(nd),nt=nd&&nd.lastTs?formatDmShortTime(nd.lastTs):"お問い合わせ・要望窓口",ar=document.createElement("div");
     ar.className="dm-tray-item"+(nu>0?" has-unread":"");
     ar.innerHTML=`<div class="dm-tray-left"><div class="dm-tray-title-row"><span class="dm-tray-name" style="color:#38bdf8;">👑 ねづお（管理者）</span>${nu>0?`<span class="dm-tray-badge">${nu>99?"99+":nu}</span>`:""}</div><span class="dm-tray-time">${escapeHtml(nt)}</span></div><div class="dm-tray-actions"><button class="btn dm-tray-btn" style="background:#0284c7;color:#fff;">🚀 開く</button></div>`;
     ar.addEventListener("click",()=>{const inp=($("lobbyName")?$("lobbyName").value.trim():"")||myName;if(!inp){showToast("⚠️ 名前を入力してください");if($("lobbyName"))$("lobbyName").focus();return;}joinRoom({roomId:nk,isDm:true,isNezuoDm:true,partnerName:"👑 ねづお",targetUid:GLOBAL_ADMIN_UID,isLurk:false});});
@@ -1227,10 +1290,8 @@ function renderDmTray(dmsData){
   }
   if(isGlobalAdmin&&entries.length===0){const em=document.createElement("div");em.style.cssText="font-size:10.5px;color:var(--mu);text-align:center;padding:10px;";em.textContent="受信・開通済みのDMはまだありません";frag.appendChild(em);}
   entries.forEach(([dmRoomId,item])=>{
-    const uc=getDmUnreadCount(item);
-    const row=document.createElement("div");row.className="dm-tray-item"+(uc>0?" has-unread":"");
-    const livePartnerName=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])?dmUserNamesCache[item.targetUid]:"";
-    const dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(livePartnerName||item.partnerName||item.partnerTrip||"相手");
+    const uc=getDmUnreadCount(item),row=document.createElement("div");row.className="dm-tray-item"+(uc>0?" has-unread":"");
+    const livePartnerName=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])?dmUserNamesCache[item.targetUid]:"",dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":(livePartnerName||item.partnerName||item.partnerTrip||"相手");
     const ts=(item.partnerTrip&&dn!==item.partnerTrip&&item.targetUid!==GLOBAL_ADMIN_UID)?item.partnerTrip:"",tm=formatDmShortTime(item.lastTs),bh=uc>0?`<span class="dm-tray-badge">${uc>99?"99+":uc}</span>`:"";
     row.innerHTML=`<div class="dm-tray-left"><div class="dm-tray-title-row"><span class="dm-tray-name">${item.targetUid===GLOBAL_ADMIN_UID?"":"👤 "}${escapeHtml(dn)}</span>${ts?`<span class="dm-tray-trip">${escapeHtml(ts)}</span>`:""}${bh}</div>${tm?`<span class="dm-tray-time">${escapeHtml(tm)}</span>`:""}</div><div class="dm-tray-actions"><button class="btn dm-tray-btn btn-open-dm" style="background:#0284c7;color:#fff;">🚀 開く</button><button class="btn dm-tray-btn btn-del-dm" style="background:rgba(244,63,94,0.15);border-color:rgba(244,63,94,0.3);color:#fda4af;" title="DMを完全削除">✕</button></div>`;
     const openDm=()=>{const inp=($("lobbyName")?$("lobbyName").value.trim():"")||myName;if(!inp&&!isGlobalAdmin){showToast("⚠️ 名前を入力してください");if($("lobbyName"))$("lobbyName").focus();return;}joinRoom({roomId:dmRoomId,isDm:true,isNezuoDm:dmRoomId.startsWith("dm_")&&!isTripPairDmId(dmRoomId),partnerTrip:item.partnerTrip||"",partnerName:dn,targetUid:item.targetUid||"",isLurk:false});};
@@ -1241,7 +1302,7 @@ function renderDmTray(dmsData){
   container.innerHTML="";container.appendChild(frag);container.scrollTop=prevScrollTop;
 }
 function buildPicker(container,selectedColor,btnClass,onSelect){if(!container)return;container.innerHTML="";COLORS.forEach(c=>{const btn=document.createElement("button");btn.className=btnClass;btn.style.backgroundColor=c.v;btn.dataset.color=c.v;btn.title=c.n;if(c.v===selectedColor)btn.classList.add("sel");btn.addEventListener("click",e=>{e.preventDefault();onSelect(c.v);});container.appendChild(btn);});}
-function switchScreen(state,rawRoomId="",isSilent=false){
+function switchScreen(state,rawRoomId=""){
   const logoTitle=$("logoTitle")||document.querySelector(".logo"),lobbyScr=$("lobbyScreen"),chatScr=$("chatScreen"),ibEl=$("ib"),lurkBar=$("lurkPromptBar");
   if($("adminAccordion"))$("adminAccordion").style.display="none";if($("admMembersDrawer"))$("admMembersDrawer").style.display="none";
   if(state==="chat"){
@@ -1257,15 +1318,12 @@ function switchScreen(state,rawRoomId="",isSilent=false){
       if(logoTitle)logoTitle.innerHTML=`NEZUO CHAT<span class="sub-room" style="color:#38bdf8!important;border-color:rgba(56,189,248,0.3);">${escapeHtml(subText)} (閲覧中)</span>`;
       if(ibEl)ibEl.style.display="none";if(lurkBar){lurkBar.style.display="flex";if($("lurkInlineNameInput")){$("lurkInlineNameInput").value=myName||safeLS.get("nz_ni")||"";validateLobbyInputs();}}
     }else{if(logoTitle)logoTitle.innerHTML=`NEZUO CHAT<span class="sub-room">${escapeHtml(subText)}</span>`;if(ibEl)ibEl.style.display="flex";if(lurkBar)lurkBar.style.display="none";}
-    syncCallControlUI();
-    injectAdminUIIfNeeded();
+    syncCallControlUI();injectAdminUIIfNeeded();
   }else{
     if(chatScr)chatScr.style.display="none";if(lobbyScr)lobbyScr.style.display="flex";
-    ["exBtn","callToggleBtn","inviteBtn","pl","pcnt","roomStatusBadges","lurkPromptBar"].forEach(id=>{if($(id))$(id).style.display="none";});
-    if(ibEl)ibEl.style.display="flex";injectAdminUIIfNeeded();if(logoTitle)logoTitle.textContent="NEZUO CHAT";
+    hideRoomHeaderElements();if(ibEl)ibEl.style.display="flex";injectAdminUIIfNeeded();if(logoTitle)logoTitle.textContent="NEZUO CHAT";
   }
 }
-const updateLastPostTime=t=>{myLastActiveTs=t;safeLS.set("nz_last_post_time",t.toString());},updateSessionStartTime=t=>{myLastActiveTs=t;safeLS.set("nz_session_start_time",t.toString());};
 const closePlayer=()=>{if(!D.fixedPlayer||!D.playerContent)return;const ifr=D.playerContent.querySelector("iframe");if(ifr)ifr.src="";const ae=D.playerContent.querySelector("audio");if(ae){ae.pause();ae.src="";}D.fixedPlayer.style.display="none";D.playerContent.innerHTML="";};
 function clampFloatingPlayerInScreen(){if(!D.fixedPlayer||D.fixedPlayer.style.display==="none")return;const pW=D.fixedPlayer.offsetWidth||220,pH=D.fixedPlayer.offsetHeight||150,mL=Math.max(0,window.innerWidth-pW),mT=Math.max(0,window.innerHeight-pH);D.fixedPlayer.style.left=Math.min(Math.max(0,parseInt(D.fixedPlayer.style.left||"0",10)),mL)+"px";D.fixedPlayer.style.top=Math.min(Math.max(0,parseInt(D.fixedPlayer.style.top||"0",10)),mT)+"px";}
 function openFloatingPlayer(url,type){
@@ -1279,13 +1337,14 @@ function openFloatingPlayer(url,type){
 function getYoutubeId(url){const m=url?url.match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/|live\/)([^#\&\?]*).*/):null;return(m&&m[2].length===11)?m[2]:"";}
 function getNicoId(url){const m=url?url.match(/(sm\d+|so\d+|nm\d+|1\d+)/):null;return m?m[0]:"";}
 function handlePresenceUpdate(rawList){
+  if(!isJoined||currentRoomMeta.isDm){hideRoomHeaderElements();return;}
   rawPresenceMap=rawList||{};const now=getTrueTime(),members={};
-  for(const[id,u]of Object.entries(rawPresenceMap)){if(!u||!u.n)continue;const pt=parseInt(u.t,10);if(!isNaN(pt)&&pt>0&&(now-pt<AUTO_EXIT_MS))members[id]={id,...u,t:pt};}
+  for(const[id,u]of Object.entries(rawPresenceMap)){if(!u||!u.n)continue;const pt=parseInt(u.t,10);if(!isNaN(pt)&&pt>0&&(now-pt<ROOM_AUTO_EXIT_MS))members[id]={id,...u,t:pt};}
   currentPresenceMap=members;renderPresence(members);if(isLurking)validateLobbyInputs();
-  if(!isLurking&&isJoined&&currentRoomId&&currentRoomId!=="official"&&!currentRoomMeta.isDm&&Object.keys(members).length===0)destroyRoomIfEmpty(currentRoomId);
+  if(!isLurking&&isJoined&&currentRoomId&&currentRoomId!=="official"&&Object.keys(members).length===0)destroyRoomIfEmpty(currentRoomId);
 }
 function renderPresence(serverListMap){
-  if(currentRoomMeta.isDm){if(D.pl)D.pl.style.display="none";if($("pcnt"))$("pcnt").style.display="none";return;}
+  if(!isJoined||currentRoomMeta.isDm){if(D.pl){D.pl.innerHTML="";D.pl.style.display="none";}if($("pcnt")){$("pcnt").textContent="";$("pcnt").style.display="none";}return;}
   if(!D.pl)return;const sorted=Object.values(serverListMap).filter(m=>m&&m.n).sort((a,b)=>a.id.localeCompare(b.id));
   D.pl.style.display=sorted.length>0?"flex":"none";if($("pcnt")){const cs=`${sorted.length}人`;if($("pcnt").textContent!==cs){$("pcnt").textContent=cs;$("pcnt").style.display=sorted.length>0?"inline-block":"none";}}
   const targetIds=new Set(sorted.map(m=>m.id));Array.from(D.pl.children).forEach(ch=>{if(ch.dataset.uid&&!targetIds.has(ch.dataset.uid))ch.remove();});
@@ -1301,43 +1360,41 @@ const banUser=function(targetUid,targetName,targetTrip){if(!db||!hasCurrentRoomA
 const unbanUser=function(targetUid){if(!db||!hasCurrentRoomAdminPower()||!currentRoomId||currentRoomMeta.isDm)return;db.ref(`banlist/${currentRoomId}/${targetUid}`).remove().catch(()=>{});};
 let presenceRef=null,settingsRef=null,banListRef=null,directChatQuery=null,currentDmEntryRef=null,partnerNameRef=null;
 async function syncServerOffset(){if(!db)return;try{const s=await db.ref(".info/serverTimeOffset").once("value");serverTimeOffset=s.val()||0;isOffsetLoaded=true;}catch(e){}}
-async function loadInitialRoomData(){
+async function loadInitialRoomData(initialPresVal=null){
   if(!db||!isJoined||!currentRoomId)return;const roomId=currentRoomId,incomingQueue=[];let isInitialRenderDone=false;
   if(D.tl){D.tl.classList.add("instant-ready");D.tl.classList.remove("is-ready");}
   if(directChatQuery){directChatQuery.off();directChatQuery=null;}
   directChatQuery=db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS);
-  directChatQuery.on("child_added",async c=>{const m=c.val();if(!m)return;m.id=c.key;if(!isInitialRenderDone)incomingQueue.push(m);else await syncSingleMessage(m);});
-  directChatQuery.on("child_removed",c=>removeMessageElementWithAnim(c.key));
+  directChatQuery.on("child_added",async c=>{const m=c.val();if(!m)return;m.id=c.key;if(!isInitialRenderDone)incomingQueue.push(m);else await syncSingleMessage(m);},()=>{});
+  directChatQuery.on("child_removed",c=>removeMessageElementWithAnim(c.key),()=>{});
   try{
-    const results=await Promise.all([db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value"),syncServerOffset(),db.ref(`presence/${roomId}`).once("value")]),chatSnap=results[0],presSnap=results[2];
-    if(presSnap)handlePresenceUpdate(presSnap.val()||{});
+    if(initialPresVal&&!currentRoomMeta.isDm)handlePresenceUpdate(initialPresVal);
+    const chatSnap=await db.ref(`chat/${roomId}`).limitToLast(MAX_CHAT_LOGS).once("value");
     const msgsMap=new Map();chatSnap.forEach(c=>{const m=c.val();if(m){m.id=c.key;msgsMap.set(m.id,m);}});incomingQueue.forEach(m=>{if(!msgsMap.has(m.id))msgsMap.set(m.id,m);});
     const resolvedMsgs=await Promise.all(Array.from(msgsMap.values()).map(m=>decodeMsgPayload(m)));
     resolvedMsgs.sort((a,b)=>(getMsgTime(a)-getMsgTime(b))||a.id.localeCompare(b.id));
     const fragment=document.createDocumentFragment();let latestPartnerName="";const loadedOtherIds=[];
     resolvedMsgs.forEach(m=>{
       if(displayedMsgIds.has(m.id))return;
-      if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"){
-        if(m.u!==GLOBAL_ADMIN_UID&&m.n)latestPartnerName=m.n;
-        loadedOtherIds.push(m.id);
-      }
+      if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"){if(m.u!==GLOBAL_ADMIN_UID&&m.n)latestPartnerName=m.n;loadedOtherIds.push(m.id);}
       const el=cMsg(m,false);fragment.appendChild(el);displayedMsgIds.add(m.id);renderedMwNodes.set(m.id,el);if(getMsgTime(m)>latestDisplayedTs)latestDisplayedTs=getMsgTime(m);
     });
     if(D.tli)D.tli.appendChild(fragment);pruneOldMessages();
     if(currentRoomMeta.isDm&&latestPartnerName&&!currentRoomMeta.partnerName)applyInstantPartnerName(latestPartnerName);
-    snapToBottom(true);
-    if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
+    snapToBottom(true);if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
   }catch(e){console.error("initial load error:",e);}
-  finally{isInitialRenderDone=true;isFirstLoad=false;if(incomingQueue.length>0){for(const m of incomingQueue){if(!displayedMsgIds.has(m.id))await syncSingleMessage(m);}incomingQueue.length=0;}snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),80);setTimeout(()=>{snapToBottom(true);isEnteringRoom=false;if(currentRoomMeta.isDm)markDmMessagesAsRead();},300);if(D.tl){D.tl.classList.remove("instant-ready");D.tl.classList.add("is-ready");}}
+  finally{isInitialRenderDone=true;isFirstLoad=false;if(incomingQueue.length>0){for(const m of incomingQueue){if(!displayedMsgIds.has(m.id))await syncSingleMessage(m);}incomingQueue.length=0;}snapToBottom(true);requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),80);setTimeout(()=>{snapToBottom(true);isEnteringRoom=false;if(currentRoomMeta.isDm)markDmMessagesAsRead();if(!isLurking)loadSkyWaySdk().catch(()=>{});},300);if(D.tl){D.tl.classList.remove("instant-ready");D.tl.classList.add("is-ready");}}
 }
 function renderApprovedTripsList(trips){const el=$("admTripList");if(!el)return;el.innerHTML="";const entries=Object.entries(trips||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:9.5px;padding:2px;">事前承認トリップはありません</span>`;return;}entries.forEach(([uid,trip])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;";info.textContent=trip;const rmBtn=document.createElement("button");rmBtn.className="btn";rmBtn.style.cssText="background:#334155;color:#fff;font-size:9px;height:20px;padding:0 6px;border-radius:3px;font-weight:bold;";rmBtn.textContent="削除";rmBtn.addEventListener("click",()=>removeApprovedTrip(uid));row.appendChild(info);row.appendChild(rmBtn);el.appendChild(row);});}
 function removeApprovedTrip(uid){if(!db||!currentRoomId||!hasCurrentRoomAdminPower()||currentRoomMeta.isDm)return;const u={};u[`settings/${currentRoomId}/approvedUids/${uid}`]=null;u[`settings/${currentRoomId}/approvedTrips/${uid}`]=null;db.ref().update(u).catch(()=>{});}
 function renderBanList(bans){const el=$("admBanList");if(!el)return;el.innerHTML="";const entries=Object.entries(bans||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:9.5px;padding:2px;">BANされたユーザーはありません</span>`;return;}entries.forEach(([bUid,bData])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;margin-bottom:2px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;font-size:10px;";info.textContent=`${bData.n||'名無し'} ${bData.p||''}`.trim();const ub=document.createElement("button");ub.className="btn";ub.style.cssText="background:#334155;color:#fff;font-size:9px;height:20px;padding:0 6px;border-radius:3px;font-weight:bold;";ub.textContent="解除";ub.addEventListener("click",()=>unbanUser(bUid));row.appendChild(info);row.appendChild(ub);el.appendChild(row);});}
-async function setupFirebaseListeners(){
+async function setupFirebaseListeners(initialPresVal=null){
   if(!db||!isJoined||isFirebaseListenersBound||!myUid)return;isFirebaseListenersBound=true;
-  presenceRef=db.ref(`presence/${currentRoomId}`);settingsRef=db.ref(`settings/${currentRoomId}`);banListRef=db.ref(`banlist/${currentRoomId}`);
-  presenceRef.off();settingsRef.off();banListRef.off();await loadInitialRoomData();
-  presenceRef.on("value",s=>handlePresenceUpdate(s.val()||{}));
+  if(!currentRoomMeta.isDm)presenceRef=db.ref(`presence/${currentRoomId}`);
+  settingsRef=db.ref(`settings/${currentRoomId}`);banListRef=db.ref(`banlist/${currentRoomId}`);
+  await loadInitialRoomData(initialPresVal);
+  if(!isJoined)return;
+  if(presenceRef)presenceRef.on("value",s=>handlePresenceUpdate(s.val()||{}),()=>{});
   if(currentRoomMeta.isDm){
     if(currentDmEntryRef)currentDmEntryRef.off();currentDmEntryRef=db.ref(`userDms/${myUid}/${currentRoomId}`);let hadDm=false;
     currentDmEntryRef.on("value",snap=>{if(!isJoined||!currentRoomMeta.isDm)return;if(snap.exists())hadDm=true;else if(hadDm){showToast("💬 このDMは削除されました",3000);doExit(false,true);}});
@@ -1348,28 +1405,25 @@ async function setupFirebaseListeners(){
   }
   let hasRoomEverConfirmed=false;
   settingsRef.on("value",snap=>{
-    if(snap.exists())hasRoomEverConfirmed=true;else if(hasRoomEverConfirmed&&isJoined&&currentRoomId!=="official"&&!currentRoomMeta.isDm){doExit(false,false);return;}
-    const val=snap.val()||{};roomSettings.newEntriesDisabled=val.newEntriesDisabled||false;roomSettings.lurkDisabled=val.lurkDisabled||false;roomSettings.approvedTrips=val.approvedTrips||{};roomSettings.approvedUids=val.approvedUids||{};roomSettings.creatorUid=val.creatorUid||"";
+    if(!isJoined)return;
+    if(snap.exists())hasRoomEverConfirmed=true;else if(hasRoomEverConfirmed&&currentRoomId!=="official"&&!currentRoomMeta.isDm){doExit(false,false);return;}
+    const val=snap.val()||{};roomSettings.newEntriesDisabled=val.newEntriesDisabled||false;roomSettings.lurkDisabled=val.lurkDisabled||false;roomSettings.approvedTrips=val.approvedTrips||{};roomSettings.approvedUids=val.approvedUids||{};roomSettings.creatorUid=val.creatorUid||"";roomSettings.passHash=val.passHash||"";
     if(isLurking&&currentRoomId==="official"&&roomSettings.lurkDisabled){doExit(false,true);showToast("⚠️ 公式管理者により閲覧が制限されました",3500);return;}
     renderApprovedTripsList(roomSettings.approvedTrips);const sc=val.last_cleared_at||0;if(sc&&sc>localLastClearedTime){localLastClearedTime=sc;clearOldMessagesBefore(sc);latestDisplayedTs=sc;}
     applyRoomSettingsUI();injectAdminUIIfNeeded();
   });
   if(!currentRoomMeta.isDm){
     banListRef.on("value",snap=>{
-      const bans=snap.val()||{};
-      if(isJoined&&bans[myUid]){
-        showToast("⚠️ 管理者によりこの部屋から追放（BAN）されました",4000);
-        doExit(false,true);
-        return;
-      }
+      if(!isJoined)return;const bans=snap.val()||{};
+      if(bans[myUid]){showToast("⚠️ 管理者によりこの部屋から追放（BAN）されました",4000);doExit(false,true);return;}
       renderBanList(bans);
     });
+    if(!isLurking){
+      myPresenceRef=db.ref(`presence/${currentRoomId}/${myUid}`);let hadPres=false;
+      myPresenceRef.on("value",s=>{if(!isJoined||isExecutingAutoExit||isExecutingExit)return;if(s.exists()){hadPres=true;const v=s.val();if(v&&v.t){const ct=parseInt(v.t,10);if(!isNaN(ct)&&ct>0)updateLastSpeakTime(ct);}}else if(hadPres)doExit(true,false);},()=>{});
+    }
   }
-  if(!isLurking){
-    myPresenceRef=db.ref(`presence/${currentRoomId}/${myUid}`);let hadPres=false;
-    myPresenceRef.on("value",s=>{if(!isJoined||isExecutingAutoExit||isExecutingExit)return;if(s.exists()){hadPres=true;const v=s.val();if(v&&v.t){const ct=parseInt(v.t,10);if(!isNaN(ct)&&ct>0)myLastActiveTs=ct;}}else if(hadPres)doExit(true,false);});
-  }
-  if(!document.hidden)startSmartAutoExitChecker();
+  if(!document.hidden||isCallingActive)startSmartAutoExitChecker();
 }
 function detachFirebaseListeners(){
   if(directChatQuery){directChatQuery.off();directChatQuery=null;}
@@ -1382,7 +1436,8 @@ function detachFirebaseListeners(){
   isFirebaseListenersBound=false;
 }
 function applyRoomSettingsUI(){
-  const bc=$("roomStatusBadges");if(bc){bc.innerHTML="";let c=0;if(roomSettings.newEntriesDisabled&&!currentRoomMeta.isDm){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:900;background:#64748b;color:#fff;padding:1.5px 5px;border-radius:3px;">🚫制限</span>`;c++;}if(currentRoomId==="official"&&roomSettings.lurkDisabled){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:900;background:#0284c7;color:#fff;padding:1.5px 5px;border-radius:3px;">👀禁止</span>`;c++;}bc.style.display=c>0?"flex":"none";}
+  const bc=$("roomStatusBadges");if(!isJoined){hideRoomHeaderElements();return;}
+  if(bc){bc.innerHTML="";let c=0;if(roomSettings.newEntriesDisabled&&!currentRoomMeta.isDm){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:900;background:#64748b;color:#fff;padding:1.5px 5px;border-radius:3px;">🚫制限</span>`;c++;}if(currentRoomId==="official"&&roomSettings.lurkDisabled){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:900;background:#0284c7;color:#fff;padding:1.5px 5px;border-radius:3px;">👀禁止</span>`;c++;}bc.style.display=c>0?"flex":"none";}
   injectAdminUIIfNeeded();const hp=hasCurrentRoomAdminPower();
   if(currentRoomId==="official"||currentRoomMeta.isDm){if($("admDestroyRoomContainer"))$("admDestroyRoomContainer").style.display="none";if($("admClearChatContainer"))$("admClearChatContainer").style.display=hp?"flex":"none";}
   else{if($("admDestroyRoomContainer"))$("admDestroyRoomContainer").style.display=hp?"flex":"none";if($("admClearChatContainer"))$("admClearChatContainer").style.display=hp?"flex":"none";}
@@ -1395,6 +1450,7 @@ function sendMessage(){
   if(!isJoined||isLurking||!db)return;const rawText=D.mi.value.trim();if(!rawText&&!pendingImageBase64)return;const nowClick=Date.now();if(nowClick-lastSendAt<250)return;lastSendAt=nowClick;
   let text=rawText;if(pendingImageBase64)text=rawText?`${rawText}\n${pendingImageBase64}`:pendingImageBase64;
   const cid="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();resetImagePreview();
+  touchInteract(true);
   const localTs=getTrueTime(),localId="local_"+cid,isGA=checkIsGlobalAdmin(),senderName=isGA?"👑 ねづお":(myName||safeLS.get("nz_ni")||"名無し");
   pendingSendMap.set(cid,localId);const localEl=cMsg({id:localId,u:myUid,n:senderName,p:myTrip,c:isGA?"#38bdf8":curColor,m:text,t:localTs},true);localEl.classList.add("is-pending");insertMessageInOrder(localEl);pruneOldMessages();snapToBottom(true);unreadMsgIds.clear();updateUnreadBadge();updateJumpBtns();
   const appendLocalFailMsg=(el,msgHtml)=>{
@@ -1409,7 +1465,7 @@ function sendMessage(){
       const{uid}=await ensureAnonAuthAndTrip();if(!uid)throw new Error("認証未完了です");myUid=uid;
       const postTs=firebase.database.ServerValue.TIMESTAMP,newMsgKey=db.ref(`chat/${currentRoomId}`).push().key,encD=await encodeMsgPayload(senderName,myTrip,text),u={};
       u[`chat/${currentRoomId}/${newMsgKey}`]={u:myUid,c:isGA?"#38bdf8":curColor,t:postTs,cid,d:encD};
-      u[`presence/${currentRoomId}/${myUid}/t`]=postTs;
+      if(!currentRoomMeta.isDm)u[`presence/${currentRoomId}/${myUid}/t`]=postTs;
       if(currentRoomMeta.isDm&&currentRoomMeta.targetUid){
         const tUid=currentRoomMeta.targetUid;
         u[`userDms/${myUid}/${currentRoomId}/lastTs`]=postTs;u[`userDms/${myUid}/${currentRoomId}/targetUid`]=tUid;
@@ -1418,84 +1474,95 @@ function sendMessage(){
         u[`userDms/${tUid}/${currentRoomId}/unreadIds/${newMsgKey}`]=true;
       }
       await db.ref().update(u);clearTimeout(sendTimer);
-      const snap=await db.ref(`presence/${currentRoomId}/${myUid}/t`).once("value"),ct=parseInt(snap.val(),10);if(!isNaN(ct)&&ct>0)updateLastPostTime(ct);
+      updateLastSpeakTime(getTrueTime());
     }catch(e){clearTimeout(sendTimer);pendingSendMap.delete(cid);const r=e.code==="PERMISSION_DENIED"?"書き込み拒否":(e.message||"エラー");appendLocalFailMsg(renderedMwNodes.get(localId),`⚠️ 送信失敗: ${escapeHtml(r)}`);}
   })();
 }
 
 function buildDmRestoreMeta(lr,dmMetaRaw){
   if(dmMetaRaw&&dmMetaRaw.isDm)return dmMetaRaw;
-  const cached=cachedDmMap[lr];
-  const isNez=!isTripPairDmId(lr);
-  let partnerTrip="";
-  if(!isNez&&myTrip){
-    const parts=lr.substring(3).split("_"),cm=myTrip.replace("◆","");
-    const other=parts.find(x=>x!==cm)||"";
-    if(other)partnerTrip="◆"+other;
-  }
-  return{
-    isDm:true,
-    isNezuoDm:isNez,
-    partnerTrip:(cached&&cached.partnerTrip)||partnerTrip,
-    partnerName:(cached&&cached.partnerName)||(isNez&&!checkIsGlobalAdmin()?"👑 ねづお":""),
-    targetUid:(cached&&cached.targetUid)||(isNez&&!checkIsGlobalAdmin()?GLOBAL_ADMIN_UID:"")
-  };
+  const cached=cachedDmMap[lr],isNez=!isTripPairDmId(lr);let partnerTrip="";
+  if(!isNez&&myTrip){const parts=lr.substring(3).split("_"),cm=myTrip.replace("◆",""),other=parts.find(x=>x!==cm)||"";if(other)partnerTrip="◆"+other;}
+  return{isDm:true,isNezuoDm:isNez,partnerTrip:(cached&&cached.partnerTrip)||partnerTrip,partnerName:(cached&&cached.partnerName)||(isNez&&!checkIsGlobalAdmin()?"👑 ねづお":""),targetUid:(cached&&cached.targetUid)||(isNez&&!checkIsGlobalAdmin()?GLOBAL_ADMIN_UID:"")};
 }
 
 const initDirectDatabaseProcess=async()=>{
-  const ro=$("restoreOverlay");
+  const ro=$("restoreOverlay"),bootSt=$("restoreBootStyle");
+  const clearRestoreUI=()=>{if(ro)ro.style.display="none";if(bootSt)bootSt.remove();};
   try{
     if(db)db.goOnline();
     db.ref("settings/official/lurkDisabled").on("value",snap=>{const lb=$("btnLurkOfficial");if(lb)lb.style.display=snap.val()===true?"none":"block";});
-    const wasJ=!inviteRoomId&&safeLS.get("nz_is_joined")==="true",wasL=!inviteRoomId&&safeLS.get("nz_is_lurking")==="true",lr=safeLS.get("nz_last_room_id")||"",lp=safeLS.get("nz_last_room_pass")||"",bt=Math.max(parseInt(safeLS.get("nz_session_start_time")||"0",10),parseInt(safeLS.get("nz_last_post_time")||"0",10),parseInt(safeLS.get("nz_last_lurk_time")||"0",10)),nt=Date.now();
+    const wasJ=!inviteRoomId&&safeLS.get("nz_is_joined")==="true",wasL=!inviteRoomId&&safeLS.get("nz_is_lurking")==="true",lr=safeLS.get("nz_last_room_id")||"",lp=safeLS.get("nz_last_room_pass")||"";
+    const lastInteract=Math.max(parseInt(safeLS.get("nz_last_interact_time")||"0",10),parseInt(safeLS.get("nz_last_lurk_time")||"0",10));
     let dmMeta=null;try{const rm=safeLS.get("nz_last_dm_meta");if(rm)dmMeta=JSON.parse(rm);}catch(e){}
 
     if((wasJ||wasL)&&lr){
       if(ro)ro.style.display="flex";
-      const offsetPromise=syncServerOffset().catch(()=>{});
-      const authRes=await ensureAnonAuthAndTrip();
-      await offsetPromise;
+      const isDmR=!wasL&&((dmMeta&&dmMeta.isDm)||lr.startsWith("dm_"));
+      const isOff=(lr==="official");
+      const normLr=(isOff||isDmR)?lr:normalizeRoomKeyword(lr),normLp=(isOff||isDmR)?lp:normalizeRoomKeyword(lp);
+      const preHashPromise=(!wasL&&!isDmR&&!isOff)?window.sha256(normLr).then(async sp=>{
+        const ph=await window.sha256(`AUTH::${sp}::${normLp}`),ek=await E2EE.deriveKey(`KEY::${sp}::${normLp}`);
+        return{sp,ph,ek};
+      }):Promise.resolve(null);
+
+      const[authRes,,preData]=await Promise.all([ensureAnonAuthAndTrip(),syncServerOffset().catch(()=>{}),preHashPromise]);
+      const nt=Date.now();
 
       if(!authRes||!authRes.uid){
-        if(ro)ro.style.display="none";
-        showToast("⚠️ 通信状態が不安定なため再読み込みしてください",3500);
-      }else if(wasL){
-        if(bt>0&&nt-bt<AUTO_EXIT_MS){
-          await joinRoom({roomId:lr,roomPass:"",isLurk:true,silent:true,isCrossTab:true});
+        clearRestoreUI();showToast("⚠️ 通信状態が不安定なため再読み込みしてください",3500);
+      }else if(wasL||isDmR){
+        if(lastInteract>0&&(nt-lastInteract<DM_LURK_IDLE_MS)){
+          const metaResolved=isDmR?buildDmRestoreMeta(lr,dmMeta):{isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
+          await joinRoom({roomId:lr,roomPass:lp,isDm:isDmR,isNezuoDm:metaResolved.isNezuoDm,partnerTrip:metaResolved.partnerTrip,partnerName:metaResolved.partnerName,targetUid:metaResolved.targetUid,isLurk:wasL,silent:true,isCrossTab:true,isRestore:true});
         }else{
           await doExit(true,true);
         }
       }else{
-        const normLr=(lr==="official"||lr.startsWith("dm_"))?lr:normalizeRoomKeyword(lr);
-        const sp=(lr==="official"||lr.startsWith("dm_"))?lr:await window.sha256(normLr);
-        const presRes=await db.ref(`presence/${sp}/${myUid}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null}));
+        const sp=isOff?"official":preData.sp;
+        const[presRes,setRes,banRes]=await Promise.all([
+          db.ref(`presence/${sp}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null})),
+          db.ref(`settings/${sp}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null})),
+          db.ref(`banlist/${sp}/${myUid}`).once("value").then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null}))
+        ]);
         if(!presRes.ok){
-          showToast("⚠️ 接続待機中... 電波を確認してください",3500);
+          clearRestoreUI();showToast("⚠️ 接続待機中... 電波を確認してください",3500);
         }else{
-          const snap=presRes.snap,pv=snap&&snap.val(),pt=pv?parseInt(pv.t,10):0;
-          if(snap&&snap.exists()&&pt>0&&(getTrueTime()-pt<AUTO_EXIT_MS)){
-            const isDmR=(dmMeta&&dmMeta.isDm)||lr.startsWith("dm_");
-            const metaResolved=isDmR?buildDmRestoreMeta(lr,dmMeta):{isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
-            await joinRoom({roomId:lr,roomPass:lp,isDm:isDmR,isNezuoDm:metaResolved.isNezuoDm,partnerTrip:metaResolved.partnerTrip,partnerName:metaResolved.partnerName,targetUid:metaResolved.targetUid,silent:true,isCrossTab:true});
+          const pVal=(presRes.snap&&presRes.snap.val())||{},myP=pVal[myUid],pt=myP?parseInt(myP.t,10):0;
+          if(myP&&pt>0&&(getTrueTime()-pt<ROOM_AUTO_EXIT_MS)){
+            await joinRoom({
+              roomId:lr,roomPass:lp,silent:true,isCrossTab:true,isRestore:true,
+              precomputed:preData,
+              preloaded:{presVal:pVal,settingsSnap:setRes.snap,banSnap:banRes.snap}
+            });
           }else{
-            if(snap&&snap.exists())await processAutoExitForUser(myUid,pv,sp).catch(()=>{});
+            if(myP){
+              try{
+                const exactExp=(pt>0?pt:(getTrueTime()-ROOM_AUTO_EXIT_MS))+ROOM_AUTO_EXIT_MS;
+                const cName=checkIsGlobalAdmin()?"👑 ねづお":(myP.n||"名無し").trim(),cTrip=(myP.p||"").trim();
+                const tmpKey=isOff?null:preData.ek;
+                const encD=await encodeMsgPayload("システム","",`${cName} ${cTrip}`.trim()+" が自動退室しました（30分無発言）",tmpKey);
+                const u={};u[`presence/${sp}/${myUid}`]=null;u[`chat/${sp}/sys_autoexit_${myUid}_${exactExp}`]={u:"system",c:"#f43f5e",d:encD,t:exactExp,sys:true};
+                await db.ref().update(u).catch(()=>{});
+                await destroyRoomIfEmpty(sp);
+              }catch(e){}
+            }
             await doExit(true,true);
           }
         }
       }
-      if(ro)ro.style.display="none";
+      clearRestoreUI();
     }else{
-      await syncServerOffset().catch(()=>{});
+      clearRestoreUI();syncServerOffset().catch(()=>{});
     }
     validateLobbyInputs();performHierarchicalCleanup();if(myUid)initDmTrayListener();
-  }catch(err){if(ro)ro.style.display="none";switchScreen("lobby");}
+  }catch(err){clearRestoreUI();switchScreen("lobby");}
   if(!isConnectedBound&&db){
     db.ref(".info/serverTimeOffset").on("value",s=>{serverTimeOffset=s.val()||0;isOffsetLoaded=true;});
     let hadDisconnect=false;
     db.ref(".info/connected").on("value",s=>{
-      if(s.val()===true){
-        if(hadDisconnect){hadDisconnect=false;if(isJoined)syncIncrementalDiff();}
-      }else hadDisconnect=true;
+      if(s.val()===true){if(hadDisconnect){hadDisconnect=false;if(isJoined)syncIncrementalDiff();}}
+      else hadDisconnect=true;
     });
     isConnectedBound=true;
   }
@@ -1521,65 +1588,126 @@ window.addEventListener("storage",e=>{
 async function joinRoom(options={}){
   if(isEnteringRoom)return;if(!db){alert("データベースが準備できていません。");return;}validateLobbyInputs();
   const isLurkTarget=!!options.isLurk,isDmTarget=!!options.isDm||(options.roomId&&options.roomId.startsWith("dm_")),isOfficialTarget=(options.roomId==="official");
-  let lobbyRoomId=options.roomId||($("lobbyRoomKeyword")?$("lobbyRoomKeyword").value.trim():""),lobbyRoomPass=options.roomPass!==undefined?options.roomPass:lobbyRoomId;
-  if(!lobbyRoomId){alert("合言葉またはルームIDを入力してください。");return;}
+  let lobbyRoomName=options.roomId||($("lobbyRoomName")?$("lobbyRoomName").value.trim():""),lobbyRoomPass=options.roomPass!==undefined?options.roomPass:($("lobbyRoomPass")?$("lobbyRoomPass").value.trim():"");
+  if(!lobbyRoomName){alert("部屋名またはルームIDを入力してください。");return;}
+  if(!isLurkTarget&&!isOfficialTarget&&!isDmTarget&&!lobbyRoomPass){alert("パスワードを入力してください。");return;}
   const inputName=($("lobbyName")?$("lobbyName").value.trim():"")||myName||safeLS.get("nz_ni")||"";if(inputName){myName=inputName;safeLS.set("nz_ni",inputName);}
   if(!isLurkTarget&&!isOfficialTarget&&!myName&&!checkIsGlobalAdmin()){alert("名前を入力してください。");if($("lobbyName"))$("lobbyName").focus();return;}
   isEnteringRoom=true;
   try{
     const authRes=await ensureAnonAuthAndTrip();if(!authRes||!authRes.uid||!authRes.trip){isEnteringRoom=false;showToast("🔄 回線を準備しています... もう一度お試しください");return;}
     myUid=authRes.uid;myTrip=authRes.trip;
-    const normRoomId=(!isOfficialTarget&&!isDmTarget)?normalizeRoomKeyword(lobbyRoomId):lobbyRoomId;
+    const normRoomId=(!isOfficialTarget&&!isDmTarget)?normalizeRoomKeyword(lobbyRoomName):lobbyRoomName;
     const normRoomPass=(!isOfficialTarget&&!isDmTarget)?normalizeRoomKeyword(lobbyRoomPass):lobbyRoomPass;
-    let safeRoomPath=(!isOfficialTarget&&!isDmTarget)?await window.sha256(normRoomId):lobbyRoomId;
-    if(isDmTarget&&!options.isNezuoDm&&isTripPairDmId(lobbyRoomId)){const parts=lobbyRoomId.substring(3).split("_"),cm=myTrip.replace("◆","");if(parts.length===2&&!parts.includes(cm)){isEnteringRoom=false;alert("このDMルームへの入室権限がありません。");return;}}
+    let safeRoomPath=lobbyRoomName,passHash="",derivedKey=null;
+    if(!isOfficialTarget&&!isDmTarget){
+      if(options.precomputed){safeRoomPath=options.precomputed.sp;passHash=options.precomputed.ph;derivedKey=options.precomputed.ek;}
+      else{
+        safeRoomPath=await window.sha256(normRoomId);
+        [passHash,derivedKey]=await Promise.all([window.sha256(`AUTH::${safeRoomPath}::${normRoomPass}`),E2EE.deriveKey(`KEY::${safeRoomPath}::${normRoomPass}`)]);
+      }
+    }else if(isDmTarget){
+      derivedKey=await E2EE.deriveKey(safeRoomPath);
+    }
+    if(isDmTarget&&!options.isNezuoDm&&isTripPairDmId(lobbyRoomName)){const parts=lobbyRoomName.substring(3).split("_"),cm=myTrip.replace("◆","");if(parts.length===2&&!parts.includes(cm)){isEnteringRoom=false;alert("このDMルームへの入室権限がありません。");return;}}
     if(!options.silent&&!options.isCrossTab&&(myName.trim().length>0||checkIsGlobalAdmin()))syncMyUserName(myName);
-    await cleanupExpiredMembersBeforeJoin(safeRoomPath,normRoomPass);
-    if(!isLurkTarget&&!isDmTarget){
+
+    let rawPresVal={},settingsSnap=null,banSnap=null;
+    if(!isDmTarget){
+      if(options.preloaded){
+        rawPresVal=options.preloaded.presVal||{};settingsSnap=options.preloaded.settingsSnap;banSnap=options.preloaded.banSnap;
+      }else{
+        try{
+          const[pS,sS,bS]=await Promise.all([db.ref(`presence/${safeRoomPath}`).once("value"),db.ref(`settings/${safeRoomPath}`).once("value"),db.ref(`banlist/${safeRoomPath}/${myUid}`).once("value")]);
+          rawPresVal=(pS&&pS.val())||{};settingsSnap=sS;banSnap=bS;
+        }catch(e){isEnteringRoom=false;showToast("⚠️ 通信を再試行しています...");return;}
+      }
+      if(banSnap&&banSnap.exists()&&banSnap.val()){isEnteringRoom=false;switchScreen("lobby");alert("このルームの管理者により、アクセスが制限されています。");return;}
+    }
+
+    const nowTrue=getTrueTime(),activePresEntries=Object.entries(rawPresVal).filter(([uid,u])=>u&&parseInt(u.t,10)>0&&(nowTrue-parseInt(u.t,10)<ROOM_AUTO_EXIT_MS));
+    const alreadyPresentInRoom=!isLurkTarget&&!isDmTarget&&activePresEntries.some(([uid])=>uid===myUid);
+    if(!isLurkTarget&&!isDmTarget&&!options.isRestore){
       const ni=normalizeNameForCompare(myName);
-      try{const pSnap=await db.ref(`presence/${safeRoomPath}`).once("value"),pv=pSnap.val()||{},nowT=getTrueTime();if(Object.entries(pv).some(([pUid,u])=>pUid!==myUid&&u&&parseInt(u.t,10)&&nowT-parseInt(u.t,10)<AUTO_EXIT_MS&&normalizeNameForCompare(u.n)===ni)){isEnteringRoom=false;showToast("⚠️ この部屋にはすでに同じ名前の人がいます。別の名前にしてください");if($("lobbyName"))$("lobbyName").focus();return;}}catch(e){}
+      if(activePresEntries.some(([pUid,u])=>pUid!==myUid&&normalizeNameForCompare(u.n)===ni)){
+        isEnteringRoom=false;showToast("⚠️ この部屋にはすでに同じ名前の人がいます。別の名前にしてください");if($("lobbyName"))$("lobbyName").focus();return;
+      }
     }
+
+    let val=(settingsSnap&&settingsSnap.val())||{};
     if(!isOfficialTarget&&!isLurkTarget&&!isDmTarget){
-      try{const[pSnap,sSnap]=await Promise.all([db.ref(`presence/${safeRoomPath}`).once("value"),db.ref(`settings/${safeRoomPath}`).once("value")]),pv=pSnap.val()||{},now=getTrueTime(),am=Object.entries(pv).filter(([uid,u])=>u&&parseInt(u.t,10)>0&&(now-parseInt(u.t,10)<AUTO_EXIT_MS));if(am.length===0&&(pSnap.exists()||sSnap.exists())){const u={};u[`chat/${safeRoomPath}`]=null;u[`presence/${safeRoomPath}`]=null;u[`settings/${safeRoomPath}`]=null;u[`banlist/${safeRoomPath}`]=null;await db.ref().update(u);}}catch(err){}
+      if(activePresEntries.length>0&&val.passHash&&val.passHash!==passHash){
+        isEnteringRoom=false;showToast("⚠️ この部屋名はすでに使用中です（パスワードが違います）",4000);return;
+      }
+      if(activePresEntries.length===0&&(Object.keys(rawPresVal).length>0||(settingsSnap&&settingsSnap.exists()))){
+        try{const u={};u[`chat/${safeRoomPath}`]=null;u[`presence/${safeRoomPath}`]=null;u[`settings/${safeRoomPath}`]=null;u[`banlist/${safeRoomPath}`]=null;await db.ref().update(u);settingsSnap=null;val={};rawPresVal={};}catch(err){}
+      }
     }
-    let isBanned=false,settingsSnap=null,alreadyPresentInRoom=false;
-    try{
-      const[banSnap,sSnap,exPres]=await Promise.all([!isDmTarget?db.ref(`banlist/${safeRoomPath}/${myUid}`).once("value").catch(()=>null):Promise.resolve(null),!isDmTarget?db.ref(`settings/${safeRoomPath}`).once("value").catch(()=>null):Promise.resolve(null),!isLurkTarget?db.ref(`presence/${safeRoomPath}/${myUid}`).once("value").catch(()=>null):Promise.resolve(null)]);
-      if(banSnap&&banSnap.exists()&&banSnap.val()&&!isDmTarget)isBanned=true;settingsSnap=sSnap;
-      if(exPres&&exPres.exists()){const ev=exPres.val();if(ev&&parseInt(ev.t,10)>0&&(getTrueTime()-parseInt(ev.t,10)<AUTO_EXIT_MS))alreadyPresentInRoom=true;}
-    }catch(e){isEnteringRoom=false;showToast("⚠️ 通信を再試行しています...");return;}
-    if(isBanned){isEnteringRoom=false;switchScreen("lobby");alert("このルームの管理者により、アクセスが制限されています。");return;}
-    let isNewRoom=false;const val=(settingsSnap&&settingsSnap.val())||{};
-    roomSettings={newEntriesDisabled:val.newEntriesDisabled||false,lurkDisabled:val.lurkDisabled||false,approvedTrips:val.approvedTrips||{},approvedUids:val.approvedUids||{},creatorUid:val.creatorUid||""};localLastClearedTime=val.last_cleared_at||0;
+
+    let isNewRoom=false;
+    roomSettings={newEntriesDisabled:val.newEntriesDisabled||false,lurkDisabled:val.lurkDisabled||false,approvedTrips:val.approvedTrips||{},approvedUids:val.approvedUids||{},creatorUid:val.creatorUid||"",passHash:val.passHash||""};localLastClearedTime=val.last_cleared_at||0;
     if(isLurkTarget&&isOfficialTarget&&roomSettings.lurkDisabled){isEnteringRoom=false;switchScreen("lobby");showToast("⚠️ 現在、公式ラウンジの閲覧モードは制限されています");return;}
-    if(!isLurkTarget&&!isDmTarget&&(!settingsSnap||!settingsSnap.exists()||!roomSettings.creatorUid)){isNewRoom=true;roomSettings.creatorUid=isOfficialTarget?(checkIsGlobalAdmin()?myUid:""):myUid;try{await db.ref(`settings/${safeRoomPath}`).set({creatorUid:roomSettings.creatorUid,newEntriesDisabled:false});}catch(e){}}
+
+    if(!isLurkTarget&&!isDmTarget&&(!settingsSnap||!settingsSnap.exists()||!roomSettings.creatorUid)){
+      isNewRoom=true;const initCreator=isOfficialTarget?(checkIsGlobalAdmin()?myUid:""):myUid;
+      if(!isOfficialTarget){
+        try{
+          const txRes=await db.ref(`settings/${safeRoomPath}`).transaction(cur=>{if(cur!==null)return;return{creatorUid:initCreator,passHash,newEntriesDisabled:false};});
+          if(!txRes.committed){
+            const latestS=await db.ref(`settings/${safeRoomPath}`).once("value"),lv=latestS.val()||{};
+            if(lv.passHash&&lv.passHash!==passHash){isEnteringRoom=false;showToast("⚠️ この部屋名はすでに使用中です（パスワードが違います）",4000);return;}
+            isNewRoom=false;roomSettings={newEntriesDisabled:lv.newEntriesDisabled||false,lurkDisabled:false,approvedTrips:lv.approvedTrips||{},approvedUids:lv.approvedUids||{},creatorUid:lv.creatorUid||"",passHash:lv.passHash||""};localLastClearedTime=lv.last_cleared_at||0;
+          }else{roomSettings.creatorUid=initCreator;roomSettings.passHash=passHash;}
+        }catch(e){isEnteringRoom=false;showToast("⚠️ 部屋作成に失敗しました");return;}
+      }else{
+        roomSettings.creatorUid=initCreator;
+        if(checkIsGlobalAdmin())db.ref(`settings/official`).set({creatorUid:initCreator,newEntriesDisabled:false}).catch(()=>{});
+      }
+    }
+
     const isHostOrAdmin=isOfficialTarget?checkIsGlobalAdmin():(myUid===roomSettings.creatorUid),isApproved=!!(roomSettings.approvedUids&&roomSettings.approvedUids[myUid]);
     if(!isLurkTarget&&!isDmTarget&&!options.silent&&roomSettings.newEntriesDisabled&&!isApproved&&!isHostOrAdmin){isEnteringRoom=false;switchScreen("lobby");alert("現在、新規の入室が制限されています。");return;}
+
     isLurking=isLurkTarget;const isNezuoDmFlag=!!options.isNezuoDm||(isDmTarget&&!isTripPairDmId(safeRoomPath)),tUidResolved=options.targetUid||(isNezuoDmFlag&&!checkIsGlobalAdmin()?GLOBAL_ADMIN_UID:"");
     const initPartnerName=(tUidResolved===GLOBAL_ADMIN_UID)?"👑 ねづお":((tUidResolved&&dmUserNamesCache[tUidResolved])||options.partnerName||"");
     currentRoomMeta={isDm:isDmTarget,isNezuoDm:isNezuoDmFlag,partnerTrip:options.partnerTrip||"",partnerName:initPartnerName,targetUid:tUidResolved};
-    switchScreen("chat",lobbyRoomId,options.silent);detachFirebaseListeners();clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
-    isFirstLoad=true;currentRoomId=safeRoomPath;currentRoomPass=normRoomPass;activeKey=isOfficialTarget?null:(isDmTarget?await E2EE.deriveKey(safeRoomPath):await E2EE.deriveKey(normRoomPass));isJoined=true;
-    if(isLurking){safeLS.set("nz_is_lurking","true");safeLS.remove("nz_is_joined");safeLS.remove("nz_last_dm_meta");safeLS.set("nz_last_room_id",lobbyRoomId);safeLS.set("nz_last_lurk_time",Date.now().toString());myLastActiveTs=getTrueTime();}
-    else{safeLS.remove("nz_is_lurking");safeLS.set("nz_is_joined","true");safeLS.set("nz_last_room_id",lobbyRoomId);safeLS.set("nz_last_room_pass",normRoomPass);safeLS.set("nz_current_room_id",currentRoomId);if(isDmTarget)safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));else safeLS.remove("nz_last_dm_meta");}
-    await syncServerOffset();const isGA=checkIsGlobalAdmin(),cleanName=isGA?"👑 ねづお":myName;
+    detachFirebaseListeners();clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
+    isFirstLoad=true;currentRoomId=safeRoomPath;currentRoomPass=normRoomPass;currentPassHash=passHash;activeKey=derivedKey;isJoined=true;
+    switchScreen("chat",lobbyRoomName);
+
+    const nowLocal=Date.now();lastLocalInteractTs=nowLocal;lastInteractSaveAt=nowLocal;safeLS.set("nz_last_interact_time",String(nowLocal));
+    if(isLurking){safeLS.set("nz_is_lurking","true");safeLS.remove("nz_is_joined");safeLS.remove("nz_last_dm_meta");safeLS.set("nz_last_room_id",lobbyRoomName);safeLS.set("nz_last_lurk_time",String(nowLocal));}
+    else{safeLS.remove("nz_is_lurking");safeLS.set("nz_is_joined","true");safeLS.set("nz_last_room_id",lobbyRoomName);safeLS.set("nz_last_room_pass",normRoomPass);safeLS.set("nz_current_room_id",currentRoomId);if(isDmTarget)safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));else safeLS.remove("nz_last_dm_meta");}
+
+    const isGA=checkIsGlobalAdmin(),cleanName=isGA?"👑 ねづお":myName;
     if(isDmTarget){const du={};if(!cachedDmMap[currentRoomId]||!cachedDmMap[currentRoomId].lastTs)du.lastTs=firebase.database.ServerValue.TIMESTAMP;if(currentRoomMeta.targetUid)du.targetUid=currentRoomMeta.targetUid;if(currentRoomMeta.partnerTrip)du.partnerTrip=currentRoomMeta.partnerTrip;if(currentRoomMeta.partnerName)du.partnerName=currentRoomMeta.partnerName;if(Object.keys(du).length>0)db.ref(`userDms/${myUid}/${currentRoomId}`).update(du).catch(()=>{});}
-    if(!isLurking){
+
+    if(!isLurking&&!isDmTarget){
       const initCallMode=isCallingActive?myCallMode:"none",initCallMuted=isCallingActive?isMicMuted:false;
-      const jTs=firebase.database.ServerValue.TIMESTAMP,u={};u[`presence/${currentRoomId}/${myUid}`]={n:cleanName,p:myTrip,c:isGA?"#38bdf8":curColor,t:jTs,callMode:initCallMode,isMuted:initCallMuted};
-      if(!isDmTarget&&!options.silent&&!options.isCrossTab&&!alreadyPresentInRoom){
-        const encE=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" が入室しました");u[`chat/${currentRoomId}/sys_enter_${myUid}_${Date.now()}`]={u:"system",c:"#f43f5e",d:encE,t:jTs,sys:true};
-        if(isNewRoom&&!isOfficialTarget){const encC=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" がルームを作成しました");u[`chat/${currentRoomId}/sys_create_${safeRoomPath}_${Date.now()-10}`]={u:"system",c:"#f43f5e",d:encC,t:jTs,sys:true};}
+      const jTs=firebase.database.ServerValue.TIMESTAMP,presObj={n:cleanName,p:myTrip,c:isGA?"#38bdf8":curColor,t:jTs,callMode:initCallMode,isMuted:initCallMuted};
+      if(!isOfficialTarget)presObj.pk=passHash;
+      try{
+        await db.ref(`presence/${currentRoomId}/${myUid}`).set(presObj);
+        updateLastSpeakTime(getTrueTime());safeLS.set("nz_session_start_time",String(lastSpeakTs));
+        await cleanupExpiredMembersFromMap(currentRoomId,rawPresVal,activeKey);
+        if(!options.silent&&!options.isCrossTab&&!alreadyPresentInRoom){
+          const logUpdates={},encE=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" が入室しました");
+          logUpdates[`chat/${currentRoomId}/sys_enter_${myUid}_${Date.now()}`]={u:"system",c:"#f43f5e",d:encE,t:jTs,sys:true};
+          if(isNewRoom&&!isOfficialTarget){const encC=await encodeMsgPayload("システム","",`${cleanName} ${myTrip}`.trim()+" がルームを作成しました");logUpdates[`chat/${currentRoomId}/sys_create_${safeRoomPath}_${Date.now()-10}`]={u:"system",c:"#f43f5e",d:encC,t:jTs,sys:true};}
+          db.ref().update(logUpdates).catch(()=>{});
+        }
+      }catch(err){
+        isEnteringRoom=false;await doExit(true,true);showToast("⚠️ 入室に失敗しました（パスワードまたは制限を確認してください）");return;
       }
-      try{await db.ref().update(u);const snap=await db.ref(`presence/${currentRoomId}/${myUid}/t`).once("value"),dbT=parseInt(snap.val(),10),ct=(!isNaN(dbT)&&dbT>0)?dbT:getTrueTime();updateSessionStartTime(ct);updateLastPostTime(ct);}catch(err){updateSessionStartTime(getTrueTime());updateLastPostTime(getTrueTime());}
     }
-    setupFirebaseListeners();applyRoomSettingsUI();
-    if(!options.isCrossTab)broadcastTabSync("ROOM_JOIN",{roomId:lobbyRoomId,roomPass:normRoomPass,isLurking:isLurkTarget,dmMeta:isDmTarget?currentRoomMeta:null});
+    setupFirebaseListeners(isDmTarget?null:rawPresVal);applyRoomSettingsUI();
+    if(!options.isCrossTab)broadcastTabSync("ROOM_JOIN",{roomId:lobbyRoomName,roomPass:normRoomPass,isLurking:isLurkTarget,dmMeta:isDmTarget?currentRoomMeta:null});
     if(isLurking||isDmTarget){requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),60);}
-  }catch(e){console.error("joinRoom fatal error:",e);isEnteringRoom=false;showToast("⚠️ 入室に失敗しました。再試行してください");switchScreen("lobby");}
+  }catch(e){console.error("joinRoom fatal error:",e);isEnteringRoom=false;showToast("⚠️ 入室に失敗しました。再試行してください");doExit(true,true);}
 }
 function checkAdminHashLogin(){if(window.location.hash==="#admin"){const m=$("adminLoginMod");if(m)m.classList.add("show");const ei=$("adminEmailInput");if(ei)setTimeout(()=>ei.focus(),150);}}
-async function handleSelectedImageFile(file){if(!file)return;if(file.size>20*1024*1024){showToast("⚠️ 画像サイズは20MBまでです");if(D.imgFileInput)D.imgFileInput.value="";return;}try{if(D.imgUploadBtn)D.imgUploadBtn.textContent="⏳";const b64=await compressImageToDataUrl(file,800,800,0.65);pendingImageBase64=b64;if(D.imgPreviewThumb)D.imgPreviewThumb.src=b64;if(D.imgPreviewInfo)D.imgPreviewInfo.textContent=`${file.name||'画像'} (${Math.round(file.size/1024)} KB)`;if(D.imgPreviewArea)D.imgPreviewArea.style.display="flex";updateJumpBtns();}catch(err){showToast("⚠️ 画像の読み込みに失敗しました");resetImagePreview();}finally{if(D.imgUploadBtn)D.imgUploadBtn.textContent="📷";}}
+async function handleSelectedImageFile(file){if(!file)return;if(file.size>20*1024*1024){showToast("⚠️ 画像サイズは20MBまでです");if(D.imgFileInput)D.imgFileInput.value="";return;}try{if(D.imgUploadBtn)D.imgUploadBtn.textContent="⏳";const b64=await compressImageToDataUrl(file,800,800,0.68);pendingImageBase64=b64;if(D.imgPreviewThumb)D.imgPreviewThumb.src=b64;if(D.imgPreviewInfo)D.imgPreviewInfo.textContent=`${file.name||'画像'} (${Math.round(file.size/1024)} KB)`;if(D.imgPreviewArea)D.imgPreviewArea.style.display="flex";updateJumpBtns();}catch(err){showToast("⚠️ 画像の読み込みに失敗しました");resetImagePreview();}finally{if(D.imgUploadBtn)D.imgUploadBtn.textContent="📷";}}
+
 function initApp(){
   D={joinBtn:$("btnJoin"),sdBtn:$("sdBtn"),ib:$("ib"),exBtn:$("exBtn"),clrBtn:$("clrBtn"),fixedPlayer:$("fixedPlayer"),playerCloseBtn:$("playerCloseBtn"),playerContent:$("playerContent"),tl:$("tl"),tli:$("tl-inner"),unreadBadge:$("unreadBadge"),jumpUpBtn:$("jumpUpBtn"),jumpDownBtn:$("jumpDownBtn"),clrMsgBtn:$("clrMsgBtn"),clrmod:$("clrmod"),imgViewMod:$("imgViewMod"),imgViewSrc:$("imgViewSrc"),imgViewCloseBtn:$("imgViewCloseBtn"),clrCancel:$("clrCancel"),clrOk:$("clrOk"),clrPick2:$("clrPick2"),clrPrev:$("clrPrev"),pcnt:$("pcnt"),pl:$("pl"),mi:$("mi"),clrDot:$("clrDot"),imgFileInput:$("imgFileInput"),imgUploadBtn:$("imgUploadBtn"),imgPreviewArea:$("imgPreviewArea"),imgPreviewThumb:$("imgPreviewThumb"),imgPreviewInfo:$("imgPreviewInfo"),imgPreviewCancelBtn:$("imgPreviewCancelBtn"),zoomViewport:$("zoomViewport")};
   if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();}
@@ -1606,10 +1734,13 @@ function initApp(){
     window.addEventListener("mousemove",e=>{if(zoomState.isDragging&&zoomState.scale>1){zoomState.hasMoved=true;zoomState.posX=e.clientX-zoomState.startX;zoomState.posY=e.clientY-zoomState.startY;clampZoomPositions();updateZoomTransform(false);}});
     window.addEventListener("mouseup",()=>{if(zoomState.isDragging){zoomState.isDragging=false;clampZoomPositions();updateZoomTransform(true);}});
   }
-  if($("callToggleBtn"))$("callToggleBtn").addEventListener("click",()=>{if(isCallingActive){leaveSkyWayCall();return;}if(isLurking)startSkyWayCall("listener");else if($("callStartMod"))$("callStartMod").classList.add("show");});
+  if($("callToggleBtn")){
+    $("callToggleBtn").addEventListener("pointerdown",()=>{if(!isLurking)loadSkyWaySdk().catch(()=>{});},{passive:true});
+    $("callToggleBtn").addEventListener("click",()=>{unlockBrowserAudio();if(isCallingActive){leaveSkyWayCall();return;}if(isLurking)startSkyWayCall("listener");else if($("callStartMod"))$("callStartMod").classList.add("show");});
+  }
   if($("callStartCancelBtn"))$("callStartCancelBtn").addEventListener("click",()=>{if($("callStartMod"))$("callStartMod").classList.remove("show");});
-  if($("callStartSpeakerBtn"))$("callStartSpeakerBtn").addEventListener("click",()=>{if($("callStartMod"))$("callStartMod").classList.remove("show");startSkyWayCall("speaker");});
-  if($("callStartListenerBtn"))$("callStartListenerBtn").addEventListener("click",()=>{if($("callStartMod"))$("callStartMod").classList.remove("show");startSkyWayCall("listener");});
+  if($("callStartSpeakerBtn"))$("callStartSpeakerBtn").addEventListener("click",()=>{unlockBrowserAudio();if($("callStartMod"))$("callStartMod").classList.remove("show");startSkyWayCall("speaker");});
+  if($("callStartListenerBtn"))$("callStartListenerBtn").addEventListener("click",()=>{unlockBrowserAudio();if($("callStartMod"))$("callStartMod").classList.remove("show");startSkyWayCall("listener");});
   if($("callEndBtn"))$("callEndBtn").addEventListener("click",leaveSkyWayCall);
   if($("callModeSwitchBtn"))$("callModeSwitchBtn").addEventListener("click",toggleCallRoleWithConfirm);
   if($("callMicBtn"))$("callMicBtn").addEventListener("click",()=>{if(!localAudioStream||myCallMode!=="speaker")return;isMicMuted=!isMicMuted;localAudioStream.track.enabled=!isMicMuted;syncCallControlUI();syncCallStatusToFirebase("speaker",isMicMuted);});
@@ -1626,7 +1757,7 @@ function initApp(){
   document.querySelectorAll(".fsize-btn").forEach(btn=>btn.addEventListener("click",e=>{e.preventDefault();if(btn.dataset.size){setGlobalFontSize(btn.dataset.size);broadcastTabSync("PROFILE_UPDATE");}}));
   if(D.clrBtn)D.clrBtn.addEventListener("click",e=>{e.preventDefault();tmpColor=curColor;updateModalColorPreview(tmpColor);D.clrmod.classList.add("show");});
   if(D.clrCancel)D.clrCancel.addEventListener("click",e=>{e.preventDefault();D.clrmod.classList.remove("show");});
-  if(D.clrOk)D.clrOk.addEventListener("click",e=>{e.preventDefault();curColor=tmpColor;setGlobalColor(curColor);safeLS.set("nz_color",curColor);if(D.clrDot)D.clrDot.style.background=curColor;D.clrmod.classList.remove("show");broadcastTabSync("PROFILE_UPDATE");if(isJoined&&!isLurking&&db&&myUid&&currentRoomId)db.ref(`presence/${currentRoomId}/${myUid}/c`).set(curColor).catch(()=>{});});
+  if(D.clrOk)D.clrOk.addEventListener("click",e=>{e.preventDefault();curColor=tmpColor;setGlobalColor(curColor);safeLS.set("nz_color",curColor);if(D.clrDot)D.clrDot.style.background=curColor;D.clrmod.classList.remove("show");broadcastTabSync("PROFILE_UPDATE");if(isJoined&&!isLurking&&!currentRoomMeta.isDm&&db&&myUid&&currentRoomId)db.ref(`presence/${currentRoomId}/${myUid}/c`).set(curColor).catch(()=>{});});
   if(D.exBtn)D.exBtn.addEventListener("click",e=>{e.preventDefault();if(isLurking||currentRoomMeta.isDm){doExit(false,false);return;}customConfirm("ルーム退出","ルームから退出しますか？","退出","キャンセル",true).then(ok=>{if(ok)doExit(false,false);});});
   if(D.sdBtn)D.sdBtn.addEventListener("click",e=>{e.preventDefault();sendMessage();});
   if(D.tl)D.tl.addEventListener("click",e=>{
@@ -1636,25 +1767,46 @@ function initApp(){
     const dbBtn=e.target.closest(".msg-del-btn");if(dbBtn){e.preventDefault();const mid=dbBtn.dataset.mid;if(!mid||!db||!currentRoomId)return;customConfirm("メッセージ削除","この発言を削除しますか？\n相手の画面からもリアルタイムで消去されます。","削除","キャンセル",true).then(ok=>{if(ok){removeMessageElementWithAnim(mid);const u={};u[`chat/${currentRoomId}/${mid}`]=null;if(currentRoomMeta.isDm&&currentRoomMeta.targetUid)u[`userDms/${currentRoomMeta.targetUid}/${currentRoomId}/unreadIds/${mid}`]=null;db.ref().update(u).catch(()=>showToast("⚠️ 削除に失敗しました"));}});}
   });
   if(D.mi){
-    D.mi.addEventListener("compositionstart",()=>{isComposingInput=true;});D.mi.addEventListener("compositionend",()=>{isComposingInput=false;});
-    D.mi.addEventListener("input",()=>{updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";if(isAtBottomNear(35))snapToBottom(true);});
-    D.mi.addEventListener("focus",ensureFocusSnap);D.mi.addEventListener("blur",()=>{setTimeout(()=>{window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;},80);});
-D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCode===229)return;if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
+    D.mi.addEventListener("compositionstart",()=>{isComposingInput=true;});
+    D.mi.addEventListener("compositionend",()=>{isComposingInput=false;lastCompositionEndAt=Date.now();});
+    D.mi.addEventListener("input",()=>{touchInteract(false);updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";if(isAtBottomNear(35))snapToBottom(true);});
+    D.mi.addEventListener("focus",()=>{setTimeout(()=>window.scrollTo(0,0),40);ensureFocusSnap();});
+    D.mi.addEventListener("blur",()=>{setTimeout(()=>{window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;},80);});
+    D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCode===229||(Date.now()-lastCompositionEndAt<50))return;if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
   }
-  if(typeof window!=='undefined'&&window.visualViewport){const appEl=$("app"),onVR=()=>{if(!appEl)return;const wasAtB=isAtBottomNear(120),isKb=window.visualViewport.height<window.innerHeight*0.78;document.body.classList.toggle("keyboard-open",isKb);appEl.style.height=isKb?(window.visualViewport.height+"px"):"100%";window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;if(isJoined&&wasAtB)ensureFocusSnap();handleScreenGeometryChange();};window.visualViewport.addEventListener('resize',onVR);onVR();}
+  if(typeof window!=='undefined'&&window.visualViewport){
+    const appEl=$("app"),onVR=()=>{
+      if(!appEl)return;const vh=window.visualViewport.height;if(vh>maxSeenViewportHeight)maxSeenViewportHeight=vh;
+      const wasAtB=isAtBottomNear(120),isKb=vh<maxSeenViewportHeight*0.78;
+      document.body.classList.toggle("keyboard-open",isKb);appEl.style.height=isKb?(vh+"px"):"100%";
+      window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;
+      if(isJoined&&wasAtB)ensureFocusSnap();handleScreenGeometryChange();
+    };
+    window.visualViewport.addEventListener('resize',onVR);onVR();
+  }
   if($("lobbyScreen")){$("lobbyScreen").addEventListener("focusin",e=>{if(e.target&&(e.target.tagName==="INPUT")&&window.innerHeight<=500)setTimeout(()=>{try{e.target.scrollIntoView({behavior:"smooth",block:"center"});}catch(err){}},250);});$("lobbyScreen").addEventListener("focusout",()=>{setTimeout(()=>window.scrollTo(0,0),80);});}
   if(D.clrMsgBtn&&D.mi)D.clrMsgBtn.addEventListener("click",e=>{e.preventDefault();D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();});
+  let scrollRaf=0;
   if(D.tl)D.tl.addEventListener("scroll",()=>{
-    if(isJoined&&isLurking){myLastActiveTs=getTrueTime();safeLS.set("nz_last_lurk_time",Date.now().toString());}
-    if(!document.hidden&&isAtBottomNear(35)){unreadMsgIds.clear();updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();}
-    updateJumpBtns();
-  });
+    touchInteract(false);
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(()=>{
+      scrollRaf=0;
+      if(!document.hidden&&isAtBottomNear(35)){unreadMsgIds.clear();updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();}
+      updateJumpBtns();
+    });
+  },{passive:true});
   if(D.jumpUpBtn)D.jumpUpBtn.addEventListener("click",e=>{e.preventDefault();if(D.tl)D.tl.scrollTo({top:0,behavior:"smooth"});});
   if(D.jumpDownBtn)D.jumpDownBtn.addEventListener("click",e=>{e.preventDefault();snapToBottom();unreadMsgIds.clear();if(isJoined)document.title=originalDocumentTitle;updateUnreadBadge();if(currentRoomMeta.isDm)markDmMessagesAsRead();});
   if(D.imgViewCloseBtn&&D.imgViewMod)D.imgViewCloseBtn.addEventListener("click",e=>{e.preventDefault();D.imgViewMod.classList.remove("show");resetZoom(false);});
   window.addEventListener("keydown",e=>{if(e.key==="Escape"){if(D.imgViewMod&&D.imgViewMod.classList.contains("show")){D.imgViewMod.classList.remove("show");resetZoom(false);}else if(D.clrmod&&D.clrmod.classList.contains("show"))D.clrmod.classList.remove("show");else if($("callStartMod")&&$("callStartMod").classList.contains("show"))$("callStartMod").classList.remove("show");else if($("adminLoginMod")&&$("adminLoginMod").classList.contains("show"))$("adminLoginMod").classList.remove("show");}});
   $("btnCopyTrip").addEventListener("click",async e=>{e.preventDefault();if(!myTrip){showToast("⏳ トリップを生成中...");await ensureAnonAuthAndTrip();}if(!myTrip){showToast("⚠️ トリップが生成されていません");return;}const ok=await copyTextToClipboard(myTrip);showToast(ok?"📋 トリップをコピーしました":"⚠️ コピーに失敗しました");});
-  $("btnGen").addEventListener("click",e=>{e.preventDefault();const chars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";let randId="rm-";const rv=new Uint8Array(8);if(typeof window!=='undefined'&&window.crypto){window.crypto.getRandomValues(rv);for(let i=0;i<8;i++)randId+=chars[rv[i]%chars.length];}else{for(let i=0;i<8;i++)randId+=chars[Math.floor(Math.random()*chars.length)];}$("lobbyRoomKeyword").value=randId;showToast("🎲 合言葉を生成しました");validateLobbyInputs();});
+  $("btnGen").addEventListener("click",e=>{
+    e.preventDefault();const chars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const gen=(len)=>{let s="";const rv=new Uint8Array(len);if(typeof window!=='undefined'&&window.crypto){window.crypto.getRandomValues(rv);for(let i=0;i<len;i++)s+=chars[rv[i]%chars.length];}else{for(let i=0;i<len;i++)s+=chars[Math.floor(Math.random()*chars.length)];}return s;};
+    $("lobbyRoomName").value="rm-"+gen(6);$("lobbyRoomPass").value=gen(8);
+    showToast("🎲 部屋名とパスワードを生成しました");validateLobbyInputs();
+  });
   $("inviteBtn").addEventListener("click",async e=>{e.preventDefault();const rId=safeLS.get("nz_last_room_id")||"",rPass=safeLS.get("nz_last_room_pass")||"";if(!rId)return;const url=`${window.location.origin}${window.location.pathname}#${packInviteToken(rId,rPass)}`,ok=await copyTextToClipboard(url);if(ok)showToast("📋 招待URLをコピーしました");else alert("招待URL:\n"+url);});
   $("btnJoinOfficial").addEventListener("click",e=>{e.preventDefault();joinRoom({roomId:"official",roomPass:"",isLurk:false});});
   $("btnLurkOfficial").addEventListener("click",e=>{e.preventDefault();joinRoom({roomId:"official",roomPass:"",isLurk:true});});
@@ -1672,8 +1824,10 @@ D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCod
     finally{btn.disabled=false;validateLobbyInputs();}
   });
   $("lobbyName").addEventListener("input",()=>{let cv=$("lobbyName").value.replace(/◆/g,"");$("lobbyName").value=cv;safeLS.set("nz_ni",cv);myName=cv;syncProfileValues();broadcastTabSync("PROFILE_UPDATE");validateLobbyInputs();if(!auth.currentUser||!myTrip)ensureAnonAuthAndTrip();});
-  $("lobbyRoomKeyword").addEventListener("input",()=>validateLobbyInputs());
-  $("lobbyRoomKeyword").addEventListener("keydown",e=>{if(e.key==="Enter"&&D.joinBtn&&!D.joinBtn.disabled){e.preventDefault();joinRoom();}});
+  $("lobbyRoomName").addEventListener("input",()=>validateLobbyInputs());
+  $("lobbyRoomPass").addEventListener("input",()=>validateLobbyInputs());
+  $("lobbyRoomName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if($("lobbyRoomPass")&&!$("lobbyRoomPass").value.trim())$("lobbyRoomPass").focus();else if(D.joinBtn&&!D.joinBtn.disabled)joinRoom();}});
+  $("lobbyRoomPass").addEventListener("keydown",e=>{if(e.key==="Enter"&&D.joinBtn&&!D.joinBtn.disabled){e.preventDefault();joinRoom();}});
   $("dmTargetTripInput").addEventListener("input",()=>validateLobbyInputs());
   $("dmTargetTripInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&$("btnStartDm")&&!$("btnStartDm").disabled){e.preventDefault();$("btnStartDm").click();}});
   if($("adminLoginCancelBtn"))$("adminLoginCancelBtn").addEventListener("click",()=>{$("adminLoginMod").classList.remove("show");if(window.location.hash==="#admin")history.replaceState(null,"",window.location.pathname+window.location.search);});
@@ -1692,9 +1846,9 @@ D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCod
     if($("adminEmailInput"))$("adminEmailInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitAdmin(e);});
   }
   window.addEventListener("hashchange",checkAdminHashLogin);checkAdminHashLogin();syncProfileValues();
-  const updAct=()=>{if(isJoined){myLastActiveTs=getTrueTime();if(isLurking)safeLS.set("nz_last_lurk_time",Date.now().toString());}};
-  window.addEventListener("touchstart",updAct,{passive:true});window.addEventListener("mousedown",updAct,{passive:true});window.addEventListener("keydown",updAct,{passive:true});
-  if(inviteRoomId){if($("lobbyRoomKeyword"))$("lobbyRoomKeyword").value=inviteRoomId;history.replaceState(null,"",window.location.pathname+window.location.search);validateLobbyInputs();showToast(`🔗 「${inviteRoomId}」に招待されました`);}
+  const onInteract=()=>{if(isJoined)touchInteract(false);};
+  window.addEventListener("touchstart",onInteract,{passive:true});window.addEventListener("mousedown",onInteract,{passive:true});window.addEventListener("keydown",onInteract,{passive:true});
+  if(inviteRoomId){if($("lobbyRoomName"))$("lobbyRoomName").value=inviteRoomId;if($("lobbyRoomPass")&&inviteRoomPass)$("lobbyRoomPass").value=inviteRoomPass;history.replaceState(null,"",window.location.pathname+window.location.search);validateLobbyInputs();showToast(`🔗 「${inviteRoomId}」に招待されました`);}
   initDirectDatabaseProcess();
 }
 initApp();

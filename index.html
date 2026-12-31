@@ -1,18 +1,21 @@
 <!DOCTYPE html>
-<html lang="ja" data-font-size="medium">
+<html lang="ja" data-font-size="medium" data-theme="simple">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#070a10">
-<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" id="metaThemeColor" content="#ffffff">
+<meta name="color-scheme" content="light dark">
 <meta name="google-site-verification" content="IP8iOO_P7xeLhYvTHosMqjzPaRqemmyNX4LYXPYUKIg" />
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://nezuochat-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js">
 
 <link rel="icon" href="https://nezuosite.github.io/chat/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="https://nezuosite.github.io/chat/icon.png">
@@ -72,6 +75,10 @@
     return;
   }
   try {
+    var savedTheme = localStorage.getItem("nz_theme") === "dark" ? "dark" : "simple";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    var mtc = document.getElementById("metaThemeColor");
+    if (mtc) mtc.setAttribute("content", savedTheme === "dark" ? "#0f172a" : "#ffffff");
     var hasInv = window.location.hash && window.location.hash !== "#admin" && window.location.hash.length > 1;
     var isJ = localStorage.getItem("nz_is_joined") === "true";
     var isL = localStorage.getItem("nz_is_lurking") === "true";
@@ -86,13 +93,13 @@
       if (lastT > 0 && (now - lastT) < validWindow) {
         var rs = document.createElement("style");
         rs.id = "restoreBootStyle";
-        rs.textContent = "#restoreOverlay{display:flex!important}";
+        rs.textContent = "#lobbyScreen{display:none!important}#restoreOverlay{display:flex!important}";
         document.head.appendChild(rs);
         setTimeout(function() {
           var sEl = document.getElementById("restoreBootStyle"), oEl = document.getElementById("restoreOverlay");
           if (sEl) sEl.remove();
           if (oEl) oEl.style.display = "none";
-        }, 2500);
+        }, 6000);
       }
     }
   } catch (e) {}
@@ -101,81 +108,111 @@
 
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root {
-  --bg:#070a10;--sf:#0f172a;--s2:#0b1120;--bd:rgba(255,255,255,0.08);--bd2:rgba(255,255,255,0.14);--tx:#f8fafc;--mu:#94a3b8;--m2:#64748b;--in:#334155;--ro:#f43f5e;--acc:#0284c7;--acc2:#0ea5e9;
-  --my-bubble:#0284c7;--other-bubble:#1e293b;--usr-color:#f1f5f9;
+:root{
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
   --font-stack:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+  --usr-color:#0f172a;--ro:#e11d48;--acc:#0284c7;--my-bubble:#0284c7;
+}
+html[data-theme="simple"]{
+  color-scheme:light;
+  --bg:#f1f5f9;--cp-bg:#f8fafc;--tl-bg:#eef2f6;--sf:#ffffff;--s2:#f1f5f9;--inp-bg:#f8fafc;
+  --bd:rgba(15,23,42,0.09);--bd2:rgba(15,23,42,0.16);
+  --tx:#0f172a;--mu:#64748b;--m2:#94a3b8;--in:#0284c7;
+  --other-bubble:#ffffff;--other-tx:#0f172a;--other-bd:rgba(15,23,42,0.08);
+  --sys-bg:rgba(15,23,42,0.06);--sys-tx:#475569;
+  --ro-tx:#be123c;--ro-bg:rgba(225,29,72,0.08);--ro-bd:rgba(225,29,72,0.24);
+  --accent-tx:#0369a1;--admin-tx:#0369a1;--link-tx:#0284c7;
+  --btn-sec-bg:#e2e8f0;--btn-sec-tx:#1e293b;--hdr-bg:rgba(255,255,255,0.92);
+  --card-shadow:0 1px 4px rgba(15,23,42,0.05);--toast-bg:rgba(15,23,42,0.92);--toast-tx:#f8fafc;
+  --toggle-off:#cbd5e1;--toggle-knob:#ffffff;--chip-bg:#ffffff;--dm-item-bg:#f8fafc;
+  --pcnt-bg:rgba(16,185,129,0.12);--pcnt-bd:rgba(16,185,129,0.3);--pcnt-tx:#047857;
+  --callbar-bg:#f0f9ff;--call-btn-bg:#ffffff;--call-btn-tx:#0f172a;
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#070a10;--cp-bg:#090d16;--tl-bg:#070a10;--sf:#0f172a;--s2:#0b1120;--inp-bg:#0b1120;
+  --bd:rgba(255,255,255,0.08);--bd2:rgba(255,255,255,0.14);
+  --tx:#f8fafc;--mu:#94a3b8;--m2:#64748b;--in:#334155;
+  --other-bubble:#1e293b;--other-tx:#f8fafc;--other-bd:rgba(255,255,255,0.06);
+  --sys-bg:rgba(255,255,255,0.05);--sys-tx:#cbd5e1;
+  --ro-tx:#fda4af;--ro-bg:rgba(244,63,94,0.12);--ro-bd:rgba(244,63,94,0.28);
+  --accent-tx:#38bdf8;--admin-tx:#38bdf8;--link-tx:#38bdf8;
+  --btn-sec-bg:#1e293b;--btn-sec-tx:#f8fafc;--hdr-bg:rgba(15,23,42,0.92);
+  --card-shadow:0 2px 10px rgba(0,0,0,0.24);--toast-bg:rgba(15,23,42,0.96);--toast-tx:#f8fafc;
+  --toggle-off:#1e293b;--toggle-knob:#94a3b8;--chip-bg:rgba(255,255,255,0.04);--dm-item-bg:rgba(0,0,0,0.28);
+  --pcnt-bg:rgba(16,185,129,0.12);--pcnt-bd:rgba(16,185,129,0.28);--pcnt-tx:#6ee7b7;
+  --callbar-bg:#0d1527;--call-btn-bg:#1e293b;--call-btn-tx:#f8fafc;
 }
 html[data-font-size="small"]{--msg-font-size:13px;--f-title:13px;--f-h2:11.5px;--f-base:11px;--f-sub:9.5px;--f-btn:11px}
 html[data-font-size="medium"]{--msg-font-size:14.5px;--f-title:14px;--f-h2:12.5px;--f-base:12px;--f-sub:10.5px;--f-btn:12px}
 html[data-font-size="large"]{--msg-font-size:16.5px;--f-title:15.5px;--f-h2:14px;--f-base:13px;--f-sub:11.5px;--f-btn:13.5px}
 
-html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:var(--font-stack);overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation;color-scheme:dark;-webkit-font-smoothing:antialiased}
-input,textarea,select{font-family:var(--font-stack)!important;font-size:16px!important;color:#f8fafc!important;background-color:var(--s2)!important;caret-color:#38bdf8!important;opacity:1!important;visibility:visible!important;-webkit-appearance:none;user-select:text!important;-webkit-user-select:text!important;transform:translateZ(0)}
-input::placeholder,textarea::placeholder{color:#64748b!important;opacity:1!important}
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:var(--font-stack);overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-font-smoothing:antialiased}
+input,textarea,select{font-family:var(--font-stack)!important;font-size:16px!important;color:var(--tx)!important;background-color:var(--inp-bg)!important;caret-color:var(--acc)!important;opacity:1!important;visibility:visible!important;-webkit-appearance:none;user-select:text!important;-webkit-user-select:text!important;transform:translateZ(0)}
+input::placeholder,textarea::placeholder{color:var(--mu)!important;opacity:.72!important}
 button,.chip,.btn,.jump-btn,.bsd,.bclrm,.open-player-btn,.ib-act-btn,.inp-clr{cursor:pointer;font-family:inherit;border:none;background:none;user-select:none;transition:opacity .1s ease,transform .12s cubic-bezier(0.16,1,0.3,1),background-color .15s ease,border-color .15s ease;touch-action:manipulation}
-button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:active,.open-player-btn:active,.ib-act-btn:active,.inp-clr:active{opacity:.7!important;transform:scale(.96)}
+button:active,.chip:active,.btn:active,.jump-btn:active,.bsd:active,.bclrm:active,.open-player-btn:active,.ib-act-btn:active,.inp-clr:active{opacity:.72!important;transform:scale(.96)}
 svg{pointer-events:none;flex-shrink:0}
 
 @media (hover: hover) {
   ::-webkit-scrollbar{width:6px;height:6px}
   ::-webkit-scrollbar-track{background:transparent}
-  ::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.22);border-radius:3px}
-  ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,0.4)}
+  ::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.28);border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,0.45)}
 }
 
 #app{position:fixed;left:0;right:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;z-index:50;background:var(--bg);overflow:hidden}
-#cp{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:#090d16;position:relative;max-width:960px;width:100%;margin:0 auto;border-left:1px solid var(--bd);border-right:1px solid var(--bd)}
-#hdr{background:rgba(15,23,42,0.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:calc(8px + var(--sat)) calc(14px + var(--sar)) 8px calc(14px + var(--sal));flex-shrink:0;z-index:100}
+#cp{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:var(--cp-bg);position:relative;max-width:960px;width:100%;margin:0 auto;border-left:1px solid var(--bd);border-right:1px solid var(--bd)}
+#hdr{background:var(--hdr-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:calc(8px + var(--sat)) calc(14px + var(--sar)) 8px calc(14px + var(--sal));flex-shrink:0;z-index:100}
 .hr{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .hr-left{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;min-width:0;flex:1}
 .hr-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.logo{font-weight:800;font-size:var(--f-title);letter-spacing:0.6px;color:#fff!important;display:flex;align-items:center;overflow:hidden;min-width:0}
-.logo span.sub-room{font-size:var(--f-sub);font-weight:600;color:#cbd5e1!important;background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:999px;border:1px solid var(--bd);margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.pcnt{font-size:var(--f-sub);font-weight:700;background:rgba(16,185,129,0.12);padding:2px 8px;border-radius:999px;border:1px solid rgba(16,185,129,0.28);flex-shrink:0;color:#6ee7b7!important;display:none;align-items:center;gap:5px}
+.logo{font-weight:800;font-size:var(--f-title);letter-spacing:0.6px;color:var(--tx)!important;display:flex;align-items:center;overflow:hidden;min-width:0}
+.logo span.sub-room{font-size:var(--f-sub);font-weight:600;color:var(--mu)!important;background:var(--s2);padding:2px 9px;border-radius:999px;border:1px solid var(--bd);margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pcnt{font-size:var(--f-sub);font-weight:700;background:var(--pcnt-bg);padding:2px 8px;border-radius:999px;border:1px solid var(--pcnt-bd);flex-shrink:0;color:var(--pcnt-tx)!important;display:none;align-items:center;gap:5px}
 .pcnt-dot{width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block}
 
-#netBar{display:none;background:rgba(245,158,11,0.14);border-bottom:1px solid rgba(245,158,11,0.28);color:#fcd34d;font-size:11px;font-weight:600;padding:4px 12px;text-align:center;flex-shrink:0}
+#netBar{display:none;background:rgba(245,158,11,0.14);border-bottom:1px solid rgba(245,158,11,0.28);color:#d97706;font-size:11px;font-weight:600;padding:4px 12px;text-align:center;flex-shrink:0}
+html[data-theme="dark"] #netBar{color:#fcd34d}
 
 #lobbyScreen{display:flex;flex:1;overflow-y:auto;padding:14px calc(14px + var(--sar)) calc(20px + var(--sab)) calc(14px + var(--sal));background:var(--bg);flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
 #chatScreen{display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden;position:relative}
-#restoreOverlay{display:none;position:absolute;inset:0;background:#070a10;z-index:150;flex-direction:column;align-items:center;justify-content:center}
+#restoreOverlay{display:none;position:absolute;inset:0;background:var(--bg);z-index:150;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.16s ease}
 
-.lobby-sec{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,0.22)}
-.lobby-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:8px}
+.lobby-sec{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--card-shadow)}
+.lobby-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--bd);padding-bottom:8px}
 .lobby-sec h2{font-size:var(--f-h2);font-weight:700;color:var(--tx)!important;display:flex;align-items:center;gap:6px;letter-spacing:0.2px}
 .lobby-sub{font-size:var(--f-sub);color:var(--mu);line-height:1.45}
-.val-warning{font-size:var(--f-sub);font-weight:600;color:#fda4af;line-height:1.35;padding:5px 8px;background:rgba(244,63,94,0.1);border-radius:8px;border:1px solid rgba(244,63,94,0.25);display:none}
+.val-warning{font-size:var(--f-sub);font-weight:600;color:var(--ro-tx);line-height:1.35;padding:5px 8px;background:var(--ro-bg);border-radius:8px;border:1px solid var(--ro-bd);display:none}
 
 .inp-wrap{position:relative;display:flex;align-items:center;width:100%}
-.inp{width:100%;background-color:var(--s2)!important;border:1px solid var(--bd2);border-radius:10px;padding:6px 34px 6px 11px;color:#f8fafc!important;outline:none;font-size:16px!important;height:38px;opacity:1!important;visibility:visible!important;transition:border-color .15s ease,box-shadow .15s ease}
-.inp:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,0.15)}
-.inp-clr{position:absolute;right:8px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,0.08);color:var(--mu);font-size:13px;font-weight:bold;display:none;align-items:center;justify-content:center}
+.inp{width:100%;background-color:var(--inp-bg)!important;border:1px solid var(--bd2);border-radius:10px;padding:6px 34px 6px 11px;color:var(--tx)!important;outline:none;font-size:16px!important;height:38px;opacity:1!important;visibility:visible!important;transition:border-color .15s ease,box-shadow .15s ease}
+.inp:focus{border-color:#0284c7;box-shadow:0 0 0 3px rgba(2,132,199,0.16)}
+.inp-clr{position:absolute;right:8px;width:22px;height:22px;border-radius:50%;background:var(--bd);color:var(--mu);font-size:13px;font-weight:bold;display:none;align-items:center;justify-content:center}
 .inp-clr.show{display:flex}
 
-#lobbyTripContainer{display:none;gap:8px;align-items:center;width:100%;background:rgba(0,0,0,0.25);border:1px solid var(--bd);border-radius:10px;padding:6px 8px 6px 11px}
+#lobbyTripContainer{display:none;gap:8px;align-items:center;width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:6px 8px 6px 11px}
 #lobbyTripPrev{font-size:var(--f-base);font-weight:600;color:var(--usr-color)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 
 .btn{padding:6px 10px;border-radius:10px;font-size:var(--f-btn);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px}
 .btn-action{width:100%;font-size:13px;font-weight:700;height:40px;border-radius:10px;transition:all .16s ease;display:flex;align-items:center;justify-content:center;gap:6px}
-.btn-action:disabled{background:#1e293b!important;color:#64748b!important;border:1px solid rgba(255,255,255,0.06)!important;opacity:0.65!important;cursor:not-allowed!important}
-.btn-action.ready{background:linear-gradient(135deg,#0284c7,#0ea5e9)!important;color:#fff!important;border:1px solid rgba(56,189,248,0.5)!important;box-shadow:0 2px 10px rgba(2,132,199,0.32)!important}
+.btn-action:disabled{background:var(--btn-sec-bg)!important;color:var(--m2)!important;border:1px solid var(--bd)!important;opacity:0.7!important;cursor:not-allowed!important}
+.btn-action.ready{background:linear-gradient(135deg,#0284c7,#0ea5e9)!important;color:#fff!important;border:1px solid rgba(56,189,248,0.5)!important;box-shadow:0 2px 10px rgba(2,132,199,0.28)!important}
 
 .official-btn-row{display:flex;gap:8px;width:100%}
 .official-btn-row>.btn{flex:1;width:auto!important;min-width:0;height:40px;font-size:12.5px;font-weight:700;padding:0 10px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .dm-tray-container{display:flex;flex-direction:column;gap:6px;margin-top:2px;max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
-.dm-tray-item{display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,0.28);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;gap:8px;cursor:pointer;transition:background .12s ease,border-color .12s ease}
-.dm-tray-item:hover{background:rgba(255,255,255,0.04);border-color:rgba(56,189,248,0.35)}
-.dm-tray-item.has-unread{background:rgba(244,63,94,0.07);border-color:rgba(244,63,94,0.38)}
+.dm-tray-item{display:flex;align-items:center;justify-content:space-between;background:var(--dm-item-bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;gap:8px;cursor:pointer;transition:background .12s ease,border-color .12s ease}
+.dm-tray-item:hover{border-color:rgba(2,132,199,0.4)}
+.dm-tray-item.has-unread{background:var(--ro-bg);border-color:var(--ro-bd)}
 .dm-tray-left{display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0;flex:1}
 .dm-tray-title-row{display:flex;align-items:center;gap:6px;min-width:0}
-.dm-tray-name{font-size:12.5px;font-weight:700;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dm-tray-trip{font-size:10px;color:var(--mu);opacity:0.8;flex-shrink:0}
-.dm-tray-time{font-size:9.5px;color:var(--mu);opacity:0.7;font-variant-numeric:tabular-nums}
-.dm-tray-badge{font-size:10px;font-weight:800;background:var(--ro);color:#fff;padding:1px 6px;border-radius:999px;line-height:1.3;flex-shrink:0}
+.dm-tray-name{font-size:12.5px;font-weight:700;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-tray-trip{font-size:10px;color:var(--mu);opacity:0.85;flex-shrink:0}
+.dm-tray-time{font-size:9.5px;color:var(--mu);opacity:0.78;font-variant-numeric:tabular-nums}
+.dm-tray-badge{font-size:10px;font-weight:800;background:#e11d48;color:#fff;padding:1px 6px;border-radius:999px;line-height:1.3;flex-shrink:0}
 .dm-tray-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
 .dm-tray-btn{height:28px;padding:0 10px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid var(--bd2)}
 
@@ -184,141 +221,150 @@ svg{pointer-events:none;flex-shrink:0}
 .fsize-btn.active{background:#0284c7!important;color:#fff!important;border-color:#38bdf8!important}
 
 .feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.feat-card{background:rgba(15,23,42,0.55);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;font-size:var(--f-sub);color:var(--mu);line-height:1.5}
-.feat-card strong{display:block;font-size:var(--f-base);color:#e2e8f0;margin-bottom:2px;font-weight:700}
+.feat-card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;font-size:var(--f-sub);color:var(--mu);line-height:1.5;box-shadow:var(--card-shadow)}
+.feat-card strong{display:block;font-size:var(--f-base);color:var(--tx);margin-bottom:2px;font-weight:700}
 
 #adminAccordionMount{flex-shrink:0;z-index:90}
-#adminAccordion{display:none;flex-direction:column;background:var(--sf);border-bottom:1px solid var(--bd);padding:10px calc(14px + var(--sar)) 10px calc(14px + var(--sal));gap:10px;box-shadow:0 4px 12px rgba(0,0,0,0.3);max-height:55dvh;overflow-y:auto}
-.toggle-switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;gap:8px;user-select:none}
+#adminAccordion{display:none;flex-direction:column;background:var(--sf);border-bottom:1px solid var(--bd);padding:10px calc(14px + var(--sar)) 10px calc(14px + var(--sal));gap:10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);max-height:55dvh;overflow-y:auto}
+.toggle-switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;gap:7px;user-select:none}
 .toggle-switch input{position:absolute;opacity:0;width:0;height:0}
-.toggle-slider{position:relative;width:36px;height:20px;background-color:#1e293b;border:1px solid #334155;border-radius:20px;transition:background-color .15s ease;flex-shrink:0}
-.toggle-slider::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background-color:#64748b;transition:transform .15s ease}
-.toggle-switch input:checked+.toggle-slider{background-color:#0284c7;border-color:#38bdf8}
+.toggle-slider{position:relative;width:36px;height:20px;background-color:var(--toggle-off);border:1px solid var(--bd2);border-radius:20px;transition:background-color .15s ease;flex-shrink:0}
+.toggle-slider::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background-color:var(--toggle-knob);transition:transform .15s ease;box-shadow:0 1px 2px rgba(0,0,0,0.2)}
+.toggle-switch input:checked+.toggle-slider{background-color:#0284c7;border-color:#0284c7}
 .toggle-switch input:checked+.toggle-slider::after{transform:translateX(16px);background-color:#fff}
 .toggle-label{font-size:var(--f-btn);font-weight:600;color:var(--tx)!important}
 
 #pl{display:none;gap:6px;padding:6px calc(12px + var(--sar)) 6px calc(12px + var(--sal));background:var(--s2);border-bottom:1px solid var(--bd);overflow-x:auto;white-space:nowrap;min-height:36px;max-height:36px;flex-shrink:0;align-items:center;z-index:80}
-.chip{font-size:var(--f-btn);font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,0.04);border:1px solid var(--usr-color);display:inline-flex;align-items:center;gap:4px;color:var(--usr-color);height:24px}
+.chip{font-size:var(--f-btn);font-weight:600;padding:2px 9px;border-radius:999px;background:var(--chip-bg);border:1px solid var(--usr-color);display:inline-flex;align-items:center;gap:4px;color:var(--usr-color);height:24px}
 
-#callBar{display:none;align-items:center;justify-content:space-between;padding:6px calc(12px + var(--sar)) 6px calc(12px + var(--sal));background:#0d1527;border-bottom:1px solid var(--bd);gap:8px;flex-shrink:0;flex-wrap:wrap}
-.call-badge{display:inline-flex;align-items:center;gap:6px;font-size:var(--f-btn);font-weight:600;color:#38bdf8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#callBar{display:none;align-items:center;justify-content:space-between;padding:6px calc(12px + var(--sar)) 6px calc(12px + var(--sal));background:var(--callbar-bg);border-bottom:1px solid var(--bd);gap:8px;flex-shrink:0;flex-wrap:wrap}
+.call-badge{display:inline-flex;align-items:center;gap:6px;font-size:var(--f-btn);font-weight:600;color:var(--accent-tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .call-dot{width:8px;height:8px;border-radius:50%;background:#10b981;flex-shrink:0;animation:pulse 1.5s infinite}
 @keyframes pulse{0%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
-.call-btn{padding:4px 9px;height:28px;border-radius:8px;font-size:var(--f-sub);font-weight:600;background:#1e293b;color:#f8fafc;border:1px solid var(--bd2);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
-.call-btn.active{background:#e11d48!important;border-color:#f43f5e!important;color:#fff!important}
+.call-btn{padding:4px 9px;height:28px;border-radius:8px;font-size:var(--f-sub);font-weight:600;background:var(--call-btn-bg);color:var(--call-btn-tx);border:1px solid var(--bd2);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.call-btn.active{background:#e11d48!important;border-color:#e11d48!important;color:#fff!important}
 
-#fixedPlayer{display:none;position:fixed;top:0;right:0;z-index:9999;flex-direction:column;background:#000;border:1px solid var(--bd2);box-shadow:0 12px 32px rgba(0,0,0,0.8);width:360px;max-width:calc(100vw - 16px);touch-action:none;user-select:none;border-radius:12px;overflow:hidden}
-#playerHeader{background:#0f172a;padding:7px 10px;font-size:var(--f-btn);font-weight:600;color:#f8fafc;display:flex;justify-content:space-between;align-items:center;cursor:grab;border-bottom:1px solid var(--bd)}
+#fixedPlayer{display:none;position:fixed;top:54px;right:8px;z-index:9999;flex-direction:column;background:var(--sf);border:1px solid var(--bd2);box-shadow:0 12px 32px rgba(0,0,0,0.35);width:320px;max-width:calc(100vw - 16px);touch-action:none;user-select:none;border-radius:12px;overflow:hidden}
+#playerHeader{background:var(--sf);padding:7px 10px;font-size:var(--f-btn);font-weight:600;color:var(--tx);display:flex;justify-content:space-between;align-items:center;cursor:grab;border-bottom:1px solid var(--bd);gap:6px}
 #playerHeader:active{cursor:grabbing}
-#playerTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
-.player-actions{display:flex;gap:4px;align-items:center}
-.p-act-btn{background:rgba(255,255,255,0.08);color:#cbd5e1;border:1px solid var(--bd2);border-radius:6px;height:22px;padding:0 7px;font-size:var(--f-sub);font-weight:bold}
+#playerTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.player-actions{display:flex;gap:4px;align-items:center;flex-shrink:0}
+.p-act-btn{background:var(--s2);color:var(--tx);border:1px solid var(--bd2);border-radius:6px;height:24px;padding:0 8px;font-size:var(--f-sub);font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 #playerContent{width:100%;aspect-ratio:16/9;background:#000;position:relative;overflow:hidden}
-#playerContent iframe,#playerContent audio{width:100%;height:100%;border:none}
+#playerContent.is-audio{aspect-ratio:auto!important;background:var(--s2)!important;height:auto!important}
+#playerContent.is-minimized{display:none!important}
+#fixedPlayer.is-dragging #playerContent{pointer-events:none!important}
+#playerContent iframe{width:100%;height:100%;border:none;display:block}
+#playerContent audio{width:100%;height:38px;display:block}
 
-#tl{flex:1;min-height:48px!important;overflow-y:auto;overflow-anchor:none;padding:12px calc(14px + var(--sar)) 24px calc(14px + var(--sal));background-color:#070a10;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#tl{flex:1;min-height:48px!important;overflow-y:auto;overflow-anchor:none;padding:12px calc(14px + var(--sar)) 24px calc(14px + var(--sal));background-color:var(--tl-bg);-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 #tl-inner{display:flex;flex-direction:column;justify-content:flex-start;gap:12px;width:100%;max-width:800px;margin:0 auto;min-height:100%}
 #loadMoreWrap{display:none;justify-content:center;padding:2px 0 6px 0}
-#loadMoreBtn{font-size:11px;font-weight:600;color:#94a3b8;background:rgba(255,255,255,0.05);border:1px solid var(--bd);border-radius:999px;padding:5px 14px}
+#loadMoreBtn{font-size:11px;font-weight:600;color:var(--mu);background:var(--sf);border:1px solid var(--bd2);border-radius:999px;padding:5px 14px;box-shadow:var(--card-shadow)}
 @keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 #tl.is-ready .mw{animation:msgIn .16s ease-out}
 .mw{position:relative;display:flex;flex-direction:column;width:100%;transition:opacity 0.2s ease,transform 0.2s cubic-bezier(0.16,1,0.3,1);contain:layout style}
 .mw.is-pending{opacity:.62!important}
-.mw.is-failed{opacity:.92!important}
+.mw.is-failed{opacity:.94!important}
 .mw.msg-deleting{opacity:0!important;transform:scale(0.92) translateY(-6px)!important;max-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;overflow:hidden!important;pointer-events:none!important}
 
 .sender-header{display:inline-flex;align-items:baseline;gap:6px;font-size:var(--f-btn);margin-bottom:3px;padding:0 4px;width:100%;user-select:none}
 .sender-name{font-weight:700}
-.sender-trip{font-size:var(--f-sub);color:var(--mu);opacity:.78}
+.sender-trip{font-size:var(--f-sub);color:var(--mu);opacity:.82}
 
 .mw.other-msg{align-items:flex-start}
 .mw.other-msg .sender-header{justify-content:flex-start}
 .mw.other-msg .bubble-row{display:flex;align-items:flex-end;gap:6px;max-width:88%}
-.mw.other-msg .mb-bubble{background:var(--other-bubble);color:#f8fafc!important;border-radius:16px 16px 16px 4px;padding:9px 13px;border:1px solid var(--bd);box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+.mw.other-msg .mb-bubble{background:var(--other-bubble);color:var(--other-tx)!important;border-radius:16px 16px 16px 4px;padding:9px 13px;border:1px solid var(--other-bd);box-shadow:var(--card-shadow)}
 
 .mw.my-msg{align-items:flex-end}
 .mw.my-msg .sender-header{justify-content:flex-end}
 .mw.my-msg .bubble-row{display:flex;flex-direction:row-reverse;align-items:flex-end;gap:6px;max-width:88%}
-.mw.my-msg .mb-bubble{background:#0284c7;color:#fff!important;border-radius:16px 16px 4px 16px;padding:9px 13px;box-shadow:0 2px 8px rgba(2,132,199,0.28)}
+.mw.my-msg .mb-bubble{background:var(--my-bubble);color:#fff!important;border-radius:16px 16px 4px 16px;padding:9px 13px;box-shadow:0 2px 8px rgba(2,132,199,0.22)}
 
 .mb-bubble{position:relative;font-size:var(--msg-font-size)!important;line-height:1.55;overflow-wrap:anywhere;word-break:normal;white-space:pre-wrap;opacity:1!important;visibility:visible!important;user-select:text;-webkit-user-select:text}
-.mb-bubble a{color:#38bdf8;text-decoration:underline}
+.mb-bubble a{color:var(--link-tx);text-decoration:underline}
 .mw.my-msg .mb-bubble a{color:#e0f2fe;font-weight:600}
 
 .bubble-meta{display:flex;flex-direction:column;gap:1px;flex-shrink:0;margin-bottom:2px;user-select:none}
 .mw.my-msg .bubble-meta{align-items:flex-end}
 .mw.other-msg .bubble-meta{align-items:flex-start}
-.ts-date,.ts-time{color:var(--mu);opacity:.72;font-size:8.5px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+.ts-date,.ts-time{color:var(--mu);opacity:.78;font-size:8.5px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
 .msg-act-row{display:flex;gap:3px;margin-top:2px}
-.msg-del-btn,.local-del-btn,.local-retry-btn{font-size:9.5px;line-height:1;padding:3px 5px;border-radius:6px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.28);color:#fda4af;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.local-retry-btn{background:rgba(56,189,248,0.15);border-color:rgba(56,189,248,0.35);color:#7dd3fc}
+.msg-del-btn,.local-del-btn,.local-retry-btn{font-size:9.5px;line-height:1;padding:3px 5px;border-radius:6px;background:var(--ro-bg);border:1px solid var(--ro-bd);color:var(--ro-tx);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.local-retry-btn{background:rgba(2,132,199,0.14);border-color:rgba(2,132,199,0.35);color:var(--accent-tx)}
 
-.sys-msg{position:relative;text-align:center;font-size:var(--f-base);font-weight:600;color:#cbd5e1!important;margin:4px auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,0.05);padding:5px 12px;border-radius:999px;max-width:92%;overflow-wrap:anywhere;line-height:1.45;user-select:none;contain:layout style}
-.sys-ts{display:inline-block;font-size:var(--f-sub);color:var(--mu);opacity:.8;margin-left:6px}
+.sys-msg{position:relative;text-align:center;font-size:var(--f-base);font-weight:600;color:var(--sys-tx)!important;margin:4px auto;background:var(--sys-bg);border:1px solid var(--bd);padding:5px 12px;border-radius:999px;max-width:92%;overflow-wrap:anywhere;line-height:1.45;user-select:none;contain:layout style}
+.sys-ts{display:inline-block;font-size:var(--f-sub);color:var(--mu);opacity:.85;margin-left:6px}
 
 #ibTopBar{background:var(--sf);border-top:1px solid var(--bd);padding:5px calc(10px + var(--sar)) 5px calc(10px + var(--sal));display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
 .ib-actions-left{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0}
-.ib-act-btn{padding:3px 9px;height:28px;border-radius:8px;font-size:var(--f-btn);font-weight:600;background:var(--s2);border:1px solid var(--bd);color:var(--tx);display:inline-flex;align-items:center;gap:4px}
+.ib-act-btn{padding:3px 9px;height:28px;border-radius:8px;font-size:var(--f-btn);font-weight:600;background:var(--s2);border:1px solid var(--bd2);color:var(--tx);display:inline-flex;align-items:center;gap:4px}
 .bclr{border-color:var(--usr-color)!important}
 .bclr-dot{width:7px;height:7px;border-radius:50%;background:var(--usr-color)!important}
 
 .jump-btns{display:flex;gap:5px;flex-shrink:0}
-.jump-btn{width:34px;height:28px;border-radius:8px;background:var(--s2);border:1px solid var(--bd);color:var(--tx);font-size:11px;font-weight:bold;display:flex;align-items:center;justify-content:center}
-.jump-btn:disabled{opacity:.25;cursor:default}
-#unreadBadge{display:none;position:absolute;top:-5px;right:-5px;background:var(--ro);color:#fff;font-size:8.5px;font-weight:800;border-radius:999px;min-width:16px;height:16px;padding:0 4px;align-items:center;justify-content:center;line-height:1;border:1.5px solid var(--sf);pointer-events:none;z-index:5}
+.jump-btn{width:34px;height:28px;border-radius:8px;background:var(--s2);border:1px solid var(--bd2);color:var(--tx);font-size:11px;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.jump-btn:disabled{opacity:.3;cursor:default}
+#unreadBadge{display:none;position:absolute;top:-5px;right:-5px;background:#e11d48;color:#fff;font-size:8.5px;font-weight:800;border-radius:999px;min-width:16px;height:16px;padding:0 4px;align-items:center;justify-content:center;line-height:1;border:1.5px solid var(--sf);pointer-events:none;z-index:5}
 
-#ib{display:flex;flex-direction:column;padding:6px calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal));background:var(--sf);border-top:1px solid rgba(255,255,255,0.04);gap:6px;flex-shrink:0}
+#ib{display:flex;flex-direction:column;padding:6px calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal));background:var(--sf);border-top:1px solid var(--bd);gap:6px;flex-shrink:0}
 #ibToolbar{width:100%;align-items:flex-end;display:flex;gap:8px}
 
-.mi-container{position:relative;flex:1;display:flex;align-items:center;background:#070a10;border:1.5px solid var(--bd2);border-radius:20px;min-height:40px;padding:3px 34px 3px 14px;transition:border-color .15s ease,box-shadow .15s ease}
-.mi-container:focus-within{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,0.16)}
+.mi-container{position:relative;flex:1;display:flex;align-items:center;background:var(--inp-bg);border:1.5px solid var(--bd2);border-radius:20px;min-height:40px;padding:3px 34px 3px 14px;transition:border-color .15s ease,box-shadow .15s ease}
+.mi-container:focus-within{border-color:#0284c7;box-shadow:0 0 0 3px rgba(2,132,199,0.16)}
 
-#mi{width:100%;border:none!important;outline:none!important;resize:none;font-size:16px!important;max-height:110px;line-height:1.4;padding:4px 0;color:#f8fafc!important;background-color:#070a10!important;opacity:1!important;visibility:visible!important;transform:translateZ(0)}
+#mi{width:100%;border:none!important;outline:none!important;resize:none;font-size:16px!important;max-height:110px;line-height:1.4;padding:4px 0;color:var(--tx)!important;background-color:var(--inp-bg)!important;opacity:1!important;visibility:visible!important;transform:translateZ(0)}
 .keyboard-open #mi{max-height:52px!important}
-.bclrm{position:absolute;right:8px;width:22px;height:22px;border-radius:50%;color:var(--mu);font-size:13px;font-weight:bold;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.08);opacity:0;pointer-events:none}
+.bclrm{position:absolute;right:8px;width:22px;height:22px;border-radius:50%;color:var(--mu);font-size:13px;font-weight:bold;display:flex;align-items:center;justify-content:center;background:var(--bd);opacity:0;pointer-events:none}
 .bclrm.show{opacity:1;pointer-events:auto}
 
-.bsd{width:40px;height:40px;border-radius:50%;background:#1e293b;color:#94a3b8;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--bd)}
-.bsd.has-content{background:#0284c7;color:#fff;border-color:#38bdf8;box-shadow:0 2px 8px rgba(2,132,199,0.35)}
+.bsd{width:40px;height:40px;border-radius:50%;background:var(--btn-sec-bg);color:var(--mu);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--bd)}
+.bsd.has-content{background:#0284c7;color:#fff;border-color:#0284c7;box-shadow:0 2px 8px rgba(2,132,199,0.28)}
 #imgUploadBtn{width:40px;height:40px;border-radius:50%;background:var(--s2);border:1px solid var(--bd2);color:var(--tx);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 
 #imgPreviewArea{display:none;align-items:center;gap:10px;padding:6px 10px;background:var(--s2);border:1px solid var(--bd2);border-radius:10px;margin-bottom:2px;width:100%;max-width:fit-content;position:relative}
 #imgPreviewThumb{width:42px;height:42px;object-fit:cover;border-radius:6px;border:1px solid var(--bd2);cursor:zoom-in}
-#imgPreviewCancelBtn{background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.3);color:#fda4af;border-radius:6px;width:24px;height:24px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
+#imgPreviewCancelBtn{background:var(--ro-bg);border:1px solid var(--ro-bd);color:var(--ro-tx);border-radius:6px;width:24px;height:24px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
 
 #lurkPromptBar{display:none;width:100%;padding:7px calc(10px + var(--sar)) calc(7px + var(--sab)) calc(10px + var(--sal));background:var(--s2);border-top:1px solid var(--bd);align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
-#btnUpgradeToJoin:disabled{background:#1e293b!important;color:#64748b!important;border:1px solid var(--bd)!important;opacity:0.6!important;cursor:not-allowed!important}
+#btnUpgradeToJoin:disabled{background:var(--btn-sec-bg)!important;color:var(--m2)!important;border:1px solid var(--bd)!important;opacity:0.7!important;cursor:not-allowed!important}
 
-.acc-item{border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:4px}
+.acc-item{border-bottom:1px solid var(--bd);padding-bottom:4px}
 .acc-hdr{font-size:var(--f-base);font-weight:600;color:var(--tx);padding:4px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
 .acc-bdy{display:none;padding:6px 0 2px 0;flex-direction:column;gap:6px}
 .acc-bdy.show{display:flex}
 
-#imgViewMod{background:rgba(0,0,0,0.96)!important;backdrop-filter:none!important;flex-direction:column;padding:0!important;user-select:none;touch-action:none}
+#imgViewMod{background:rgba(0,0,0,0.95)!important;backdrop-filter:none!important;flex-direction:column;padding:0!important;user-select:none;touch-action:none}
 #zoomViewport{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;cursor:default}
-.modal-top-close{position:absolute;top:calc(16px + var(--sat));right:calc(16px + var(--sar));width:40px;height:40px;border-radius:50%!important;background:rgba(30,41,59,0.8)!important;border:1px solid rgba(255,255,255,0.22)!important;color:#fff!important;font-size:18px!important;display:flex;align-items:center;justify-content:center;z-index:10002}
+.modal-top-close{position:absolute;top:calc(16px + var(--sat));right:calc(16px + var(--sar));width:40px;height:40px;border-radius:50%!important;background:rgba(30,41,59,0.82)!important;border:1px solid rgba(255,255,255,0.22)!important;color:#fff!important;font-size:18px!important;display:flex;align-items:center;justify-content:center;z-index:10002}
 #imgViewSrc{max-width:100%;max-height:100%;object-fit:contain;border-radius:0!important;user-select:none;-webkit-user-drag:none;pointer-events:auto;will-change:transform;touch-action:none}
 
 .inline-img{max-width:100%;max-height:200px;width:auto;height:auto;object-fit:cover;border-radius:10px;margin-top:4px;display:block;cursor:zoom-in;border:1px solid var(--bd)}
 .clrpick-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
 .clrc2{aspect-ratio:1;width:100%;max-width:26px;border-radius:50%;margin:0 auto;border:2px solid transparent}
-.clrc2.sel{border-color:#fff!important;transform:scale(1.18)}
+.clrc2.sel{border-color:var(--tx)!important;transform:scale(1.18)}
 
-.media-link-container{margin-top:6px;background:rgba(11,16,28,0.6);border:1px solid var(--bd);border-radius:10px;padding:7px 10px;display:inline-flex;flex-direction:column;gap:5px;max-width:100%}
-.media-inline-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.media-badge{font-size:9.5px;font-weight:800;color:#fff;padding:2px 6px;letter-spacing:0.4px;border-radius:4px}
-.open-player-btn{font-size:var(--f-btn);font-weight:700;color:#cbd5e1;background:rgba(255,255,255,0.08);border:1px solid var(--bd2);padding:4px 10px;border-radius:8px;text-decoration:none;display:inline-flex;align-items:center}
+.media-link-container{margin-top:6px;background:var(--s2);border:1px solid var(--bd2);border-radius:10px;padding:8px 10px;display:inline-flex;flex-direction:column;gap:6px;max-width:100%}
+.mw.my-msg .media-link-container{background:rgba(0,0,0,0.18);border-color:rgba(255,255,255,0.22)}
+.media-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.media-badge{font-size:9.5px;font-weight:800;color:#fff;padding:2px 7px;letter-spacing:0.3px;border-radius:4px}
+.media-ext-hint{font-size:9.5px;color:var(--mu);font-weight:600;display:inline-flex;align-items:center;gap:2px}
+.mw.my-msg .media-ext-hint{color:rgba(255,255,255,0.8)}
+.media-title-link{font-size:12px;font-weight:600;overflow-wrap:anywhere;line-height:1.4;display:inline-flex;align-items:center;gap:4px}
+.open-player-btn{font-size:11.5px;font-weight:700;color:#fff;background:#0284c7;border:1px solid rgba(255,255,255,0.2);padding:5px 11px;border-radius:8px;text-decoration:none;display:inline-flex;align-items:center;gap:5px;width:fit-content}
+.mw.my-msg .open-player-btn{background:rgba(255,255,255,0.22);color:#fff}
 
-#toastContainer{position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(15,23,42,0.96);border:1px solid var(--bd2);color:var(--tx);padding:8px 16px;border-radius:999px;font-size:var(--f-base);font-weight:600;z-index:250000;box-shadow:0 6px 20px rgba(0,0,0,0.5);pointer-events:none;opacity:0;display:none}
+#toastContainer{position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--toast-bg);border:1px solid var(--bd2);color:var(--toast-tx);padding:8px 16px;border-radius:999px;font-size:var(--f-base);font-weight:600;z-index:250000;box-shadow:0 6px 20px rgba(0,0,0,0.35);pointer-events:none;opacity:0;display:none}
 #toastContainer.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.mod-overlay{display:flex;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,7,10,0.65)!important;backdrop-filter:blur(6px)!important;z-index:200000;align-items:center;justify-content:center;padding:16px calc(16px + var(--sar)) 16px calc(16px + var(--sal));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,visibility .14s}
+.mod-overlay{display:flex;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.55)!important;backdrop-filter:blur(6px)!important;z-index:200000;align-items:center;justify-content:center;padding:16px calc(16px + var(--sar)) 16px calc(16px + var(--sal));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,visibility .14s}
 .mod-overlay.show{opacity:1;visibility:visible;pointer-events:auto}
-.gc{background:var(--sf);border:1px solid var(--bd2);border-radius:14px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,0.65);display:flex;flex-direction:column}
+.gc{background:var(--sf);border:1px solid var(--bd2);border-radius:14px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,0.35);display:flex;flex-direction:column}
 .clrmc{display:flex;flex-direction:column}
-.clr-prev{font-size:var(--f-base);font-weight:600;text-align:center;background:rgba(0,0,0,0.28);padding:11px;border-radius:10px;border:1px solid var(--bd);word-break:break-all}
+.clr-prev{font-size:var(--f-base);font-weight:600;text-align:center;background:var(--s2);padding:11px;border-radius:10px;border:1px solid var(--bd);word-break:break-all}
 .clr-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .clr-ok{background:#0284c7;color:#fff;border:none;padding:10px;border-radius:10px;font-size:var(--f-btn);font-weight:700;cursor:pointer;height:38px;display:flex;align-items:center;justify-content:center;order:1}
-.clr-cancel{background:var(--s2);color:var(--tx);border:1px solid var(--bd2);padding:10px;border-radius:10px;font-size:var(--f-btn);font-weight:600;cursor:pointer;height:38px;display:flex;align-items:center;justify-content:center;order:2}
+.clr-cancel{background:var(--btn-sec-bg);color:var(--btn-sec-tx);border:1px solid var(--bd);padding:10px;border-radius:10px;font-size:var(--f-btn);font-weight:600;cursor:pointer;height:38px;display:flex;align-items:center;justify-content:center;order:2}
 #confirmMod{z-index:300000!important}
 #alertMod{z-index:350000!important}
 
@@ -337,8 +383,7 @@ svg{pointer-events:none;flex-shrink:0}
   .mi-container{min-height:36px}
   #mi{font-size:16px!important;line-height:1.25;padding:3px 0}
   .bsd,#imgUploadBtn{width:34px;height:34px}
-  #fixedPlayer{max-width:220px!important}
-  #playerTitle{max-width:160px}
+  #fixedPlayer{max-width:220px!important;top:calc(34px + var(--sat))!important}
   #adminAccordion{max-height:55dvh}
   .gc{max-height:calc(100dvh - 20px);padding:12px}
   body.keyboard-open #hdr,body.keyboard-open #ibTopBar,body.keyboard-open #callBar,body.keyboard-open #pl{display:none!important}
@@ -358,7 +403,7 @@ svg{pointer-events:none;flex-shrink:0}
 
 <div id="adminLoginMod" class="mod-overlay">
   <div class="gc" style="max-width:320px;">
-    <div style="font-size:13.5px;font-weight:700;margin-bottom:10px;color:#38bdf8;">管理者ログイン</div>
+    <div style="font-size:13.5px;font-weight:700;margin-bottom:10px;color:var(--admin-tx);">👑 管理者ログイン</div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <input type="email" id="adminEmailInput" class="inp" placeholder="メールアドレス" autocomplete="username" style="padding-right:11px;">
       <input type="password" id="adminPassInput" class="inp" placeholder="パスワード" autocomplete="current-password" style="padding-right:11px;">
@@ -380,7 +425,7 @@ svg{pointer-events:none;flex-shrink:0}
         <span>スピーカー（マイクON）</span>
         <span style="font-size:10px;font-weight:400;opacity:0.85;">音声を双方向で届けます</span>
       </button>
-      <button class="btn" id="callStartListenerBtn" style="background:#1e293b;border:1px solid var(--bd2);color:#fff;font-size:12.5px;font-weight:700;height:46px;border-radius:10px;flex-direction:column;gap:1px;">
+      <button class="btn" id="callStartListenerBtn" style="background:var(--btn-sec-bg);border:1px solid var(--bd2);color:var(--btn-sec-tx);font-size:12.5px;font-weight:700;height:46px;border-radius:10px;flex-direction:column;gap:1px;">
         <span>リスナー（聴くだけ）</span>
         <span style="font-size:10px;font-weight:400;opacity:0.8;">マイクOFFで音声を受信します</span>
       </button>
@@ -402,12 +447,18 @@ svg{pointer-events:none;flex-shrink:0}
         <button type="button" class="btn fsize-btn" data-size="medium">標準</button>
         <button type="button" class="btn fsize-btn" data-size="large">大</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;">
-        <div style="display:flex;flex-direction:column;gap:2px;">
-          <span style="font-size:11.5px;font-weight:700;color:var(--tx);">通信節約モード</span>
-          <span style="font-size:9.5px;color:var(--mu);">画像軽量化・低帯域通話（128kbps対応）</span>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;">
+          <span style="font-size:11.5px;font-weight:700;color:var(--tx);">ダークモード</span>
+          <label class="toggle-switch"><input type="checkbox" id="modalThemeToggle"><span class="toggle-slider"></span></label>
         </div>
-        <label class="toggle-switch"><input type="checkbox" id="dataSaverToggle"><span class="toggle-slider"></span></label>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;">
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <span style="font-size:11.5px;font-weight:700;color:var(--tx);">通信節約モード</span>
+            <span style="font-size:9.5px;color:var(--mu);">画像軽量化・低帯域通話（128kbps対応）</span>
+          </div>
+          <label class="toggle-switch"><input type="checkbox" id="dataSaverToggle"><span class="toggle-slider"></span></label>
+        </div>
       </div>
       <div class="clr-btns">
         <button class="clr-cancel" id="clrCancel">キャンセル</button>
@@ -430,7 +481,7 @@ svg{pointer-events:none;flex-shrink:0}
 
 <div id="alertMod" class="mod-overlay">
   <div class="gc" style="max-width:320px;">
-    <div id="alertTitle" style="font-size:13.5px;font-weight:700;margin-bottom:6px;color:#fda4af;">お知らせ</div>
+    <div id="alertTitle" style="font-size:13.5px;font-weight:700;margin-bottom:6px;color:var(--ro-tx);">お知らせ</div>
     <div id="alertMessage" style="font-size:12px;color:var(--tx);margin-bottom:14px;line-height:1.55;word-break:break-all;white-space:pre-wrap;"></div>
     <button class="clr-ok" id="alertOkBtn" style="width:100%;height:36px;font-size:12px;">閉じる</button>
   </div>
@@ -465,10 +516,10 @@ svg{pointer-events:none;flex-shrink:0}
       <div id="callBar">
         <div class="call-badge"><span class="call-dot"></span><span id="callStatusText">接続中...</span></div>
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;" id="callControlButtons">
-          <button class="call-btn" id="callUnblockBtn" style="display:none;background:#0284c7;border-color:#38bdf8;color:#fff;">音声を再生</button>
+          <button class="call-btn" id="callUnblockBtn" style="display:none;background:#0284c7;border-color:#0284c7;color:#fff;">音声を再生</button>
           <button class="call-btn" id="callMicBtn">マイクON</button>
           <button class="call-btn" id="callModeSwitchBtn">聴くだけ</button>
-          <button class="call-btn" id="callEndBtn" style="background:rgba(244,63,94,0.18);border-color:#f43f5e;color:#fda4af;">切断</button>
+          <button class="call-btn" id="callEndBtn" style="background:var(--ro-bg);border-color:var(--ro-bd);color:var(--ro-tx);">切断</button>
         </div>
       </div>
 
@@ -479,7 +530,9 @@ svg{pointer-events:none;flex-shrink:0}
         <div id="playerHeader">
           <span id="playerTitle">メディアプレイヤー</span>
           <div class="player-actions">
-            <button id="playerCloseBtn" class="p-act-btn" style="background:rgba(244,63,94,0.2);color:#fda4af;" title="閉じる">✕</button>
+            <a id="playerExtLink" class="p-act-btn" href="#" target="_blank" rel="noopener noreferrer" title="外部で開く" style="text-decoration:none;">↗</a>
+            <button id="playerMinBtn" class="p-act-btn" title="最小化">_</button>
+            <button id="playerCloseBtn" class="p-act-btn" style="background:var(--ro-bg);color:var(--ro-tx);border-color:var(--ro-bd);" title="閉じる">✕</button>
           </div>
         </div>
         <div id="playerContent"></div>
@@ -492,7 +545,7 @@ svg{pointer-events:none;flex-shrink:0}
 
       <div id="ibTopBar">
         <div class="ib-actions-left">
-          <button class="ib-act-btn" id="exBtn" style="background:rgba(244,63,94,0.12);border-color:rgba(244,63,94,0.28);color:#fda4af;display:none;">
+          <button class="ib-act-btn" id="exBtn" style="background:var(--ro-bg);border-color:var(--ro-bd);color:var(--ro-tx);display:none;">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             <span id="exBtnTxt">退出</span>
           </button>
@@ -521,7 +574,7 @@ svg{pointer-events:none;flex-shrink:0}
 
       <div id="lurkPromptBar">
         <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
-          <span style="font-size:10px;font-weight:700;color:#38bdf8;background:rgba(2,132,199,0.16);padding:3px 7px;border-radius:6px;white-space:nowrap;border:1px solid rgba(56,189,248,0.3);">閲覧中</span>
+          <span style="font-size:10px;font-weight:700;color:var(--accent-tx);background:rgba(2,132,199,0.12);padding:3px 7px;border-radius:6px;white-space:nowrap;border:1px solid rgba(2,132,199,0.3);">閲覧中</span>
           <input type="text" id="lurkInlineNameInput" class="inp" placeholder="名前を入力して参加..." maxlength="10" autocomplete="off" style="height:30px;font-size:16px!important;padding:2px 8px;flex:1;min-width:80px;">
         </div>
         <button class="btn" id="btnUpgradeToJoin" style="background:#0284c7;color:#fff;font-size:11.5px;height:30px;padding:0 12px;border-radius:8px;font-weight:700;flex-shrink:0;white-space:nowrap;" disabled>参加する</button>
@@ -543,7 +596,7 @@ svg{pointer-events:none;flex-shrink:0}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           </button>
           <div class="mi-container">
-            <textarea id="mi" rows="1" placeholder="メッセージを入力..." maxlength="500" autocomplete="off"></textarea>
+            <textarea id="mi" rows="1" placeholder="メッセージを入力..." maxlength="500" autocomplete="off" enterkeyhint="send"></textarea>
             <button class="bclrm" id="clrMsgBtn" title="クリア">×</button>
           </div>
           <button class="bsd" id="sdBtn" aria-label="送信">
@@ -557,6 +610,11 @@ svg{pointer-events:none;flex-shrink:0}
       <div class="lobby-sec">
         <div class="lobby-sec-head">
           <h2>プロフィール</h2>
+          <label class="toggle-switch" title="シンプル / ダーク 切替">
+            <span style="font-size:10.5px;font-weight:600;color:var(--mu);">ダーク</span>
+            <input type="checkbox" id="lobbyThemeToggle">
+            <span class="toggle-slider"></span>
+          </label>
         </div>
         <div style="display:flex;flex-direction:column;gap:4px;width:100%;">
           <label for="lobbyName" style="font-size:10.5px;font-weight:600;color:var(--mu);">表示名（必須）</label>
@@ -583,7 +641,7 @@ svg{pointer-events:none;flex-shrink:0}
           </div>
           <div class="acc-bdy" id="lobbyColorAcc">
             <div class="clrpick-grid" id="lobbyColorGrid"></div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;background:rgba(0,0,0,0.2);padding:7px 10px;border-radius:8px;border:1px solid var(--bd);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;background:var(--s2);padding:7px 10px;border-radius:8px;border:1px solid var(--bd);">
               <span style="font-size:11px;font-weight:600;color:var(--tx);">通信節約モード（低速回線用）</span>
               <label class="toggle-switch"><input type="checkbox" id="lobbyDataSaverToggle"><span class="toggle-slider"></span></label>
             </div>
@@ -592,7 +650,7 @@ svg{pointer-events:none;flex-shrink:0}
 
         <div id="lobbyTripContainer">
           <div id="lobbyTripPrev"></div>
-          <button class="btn" id="btnCopyTrip" style="background:#1e293b;border:1px solid var(--bd2);color:#f8fafc;font-size:11px;height:28px;padding:0 10px;font-weight:600;flex-shrink:0;border-radius:8px;">IDコピー</button>
+          <button class="btn" id="btnCopyTrip" style="background:var(--btn-sec-bg);border:1px solid var(--bd2);color:var(--btn-sec-tx);font-size:11px;height:28px;padding:0 10px;font-weight:600;flex-shrink:0;border-radius:8px;">IDコピー</button>
         </div>
       </div>
 
@@ -604,14 +662,14 @@ svg{pointer-events:none;flex-shrink:0}
         <div class="lobby-sub">誰でも参加できる共有スペースです（最新100件を保持）。</div>
         <div class="official-btn-row" id="officialActionGroup">
           <button class="btn btn-action" id="btnJoinOfficial" disabled>参加する</button>
-          <button class="btn" id="btnLurkOfficial" style="background:rgba(2,132,199,0.12);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;">閲覧モード</button>
+          <button class="btn" id="btnLurkOfficial" style="background:rgba(2,132,199,0.1);border:1px solid rgba(2,132,199,0.35);color:var(--accent-tx);">閲覧モード</button>
         </div>
       </div>
 
       <div class="lobby-sec">
         <div class="lobby-sec-head">
           <h2>プライベート暗号室</h2>
-          <button class="btn" id="btnGen" style="background:#1e293b;border:1px solid var(--bd2);color:#e2e8f0;font-size:11px;height:26px;padding:0 10px;border-radius:8px;" title="部屋名とパスワードをまとめて生成">自動生成</button>
+          <button class="btn" id="btnGen" style="background:var(--btn-sec-bg);border:1px solid var(--bd2);color:var(--btn-sec-tx);font-size:11px;height:26px;padding:0 10px;border-radius:8px;" title="部屋名とパスワードをまとめて生成">自動生成</button>
         </div>
         <div class="lobby-sub">部屋名とパスワードで個室を作成します。無人になると履歴はすべて自動消去されます。</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
@@ -638,12 +696,12 @@ svg{pointer-events:none;flex-shrink:0}
             <input type="text" id="dmTargetTripInput" class="inp" placeholder="相手のユーザーID（例: ◆7Xm2Qp）" maxlength="12" autocomplete="off">
             <button type="button" class="inp-clr" id="clrDmTrip" title="クリア">×</button>
           </div>
-          <button class="btn" id="btnStartDm" style="background:#1e293b;border:1px solid var(--bd);color:#fff;font-size:12px;padding:0 14px;height:38px;white-space:nowrap;" disabled>開通</button>
+          <button class="btn" id="btnStartDm" style="background:var(--btn-sec-bg);border:1px solid var(--bd);color:var(--btn-sec-tx);font-size:12px;padding:0 14px;height:38px;white-space:nowrap;" disabled>開通</button>
         </div>
         <div id="dmTrayList" class="dm-tray-container"></div>
       </div>
 
-      <section class="feat-grid" aria-label="サービスの特徴">
+      <section class="feat-grid" aria-label="特徴">
         <div class="feat-card"><strong>登録・ログイン不要</strong>ブラウザを開くだけで、アカウント登録なしですぐに利用できます。</div>
         <div class="feat-card"><strong>E2EE 暗号化通信</strong>プライベート暗号室とDMは端末内で暗号化され、第三者は読めません。</div>
         <div class="feat-card"><strong>位置情報の自動削除</strong>写真送信時にExif位置情報を自動消去し、安全に共有できます。</div>
@@ -664,7 +722,9 @@ const INITIAL_LOAD_COUNT=25,MAX_CHAT_LOGS=100;
 const SVG_ICONS={
   trash:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
   retry:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
-  gear:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+  gear:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  ext:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+  play:'<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>'
 };
 function generateUuidV4(){if(typeof crypto!=="undefined"&&crypto.randomUUID)return crypto.randomUUID();return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);});}
 function packInviteToken(roomId,roomPass){return`r=${encodeURIComponent(roomId)}&p=${encodeURIComponent(roomPass||"")}`;}
@@ -700,6 +760,7 @@ async function copyTextToClipboard(text){
 function toggleAcc(id){const el=document.getElementById(id);if(!el)return;const isShow=el.classList.toggle('show');el.previousElementSibling.querySelector('.acc-icon').textContent=isShow?'▼':'▶';}
 function normalizeNameForCompare(name){return name?name.normalize("NFKC").toLowerCase().replace(/[\s_　・◆]/g,""):"";}
 function isReservedAdminName(name){if(!name)return false;const clean=normalizeNameForCompare(name);return[/根津/,/ねづ/,/ネヅ/,/ねず/,/ネズ/,/nezu/,/👑/].some(p=>p.test(clean));}
+function sanitizeDisplayName(name,uid){const s=typeof name==="string"?name:"";if(uid===GLOBAL_ADMIN_UID)return"👑 ねづお";return s.replace(/👑/g,"").trim()||"ゲスト";}
 function extractTripCode(val){return val?val.normalize("NFKC").trim().replace(/^[◆◇♦❖●・\s]+/,"").replace(/\s+/g,""):"";}
 function isTripPairDmId(roomId){return typeof roomId==="string"&&/^dm_[0-9A-Za-z]{6}_[0-9A-Za-z]{6}$/.test(roomId);}
 function normalizeRoomKeyword(str){return str?str.normalize("NFKC"):"";}
@@ -710,6 +771,7 @@ const supportsWebp=(()=>{try{const c=document.createElement("canvas");return c.t
 (function(){
 try{
 const INTERACT_THROTTLE_MS=5000,RTDB_URL="https://nezuochat-default-rtdb.asia-southeast1.firebasedatabase.app";
+const MSG_TOKEN_RE=/(https?:\/\/[^\s\n<>"]+|data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)/gi;
 const memLS=new Map();
 const safeLS={
   get:k=>{try{const v=localStorage.getItem(k);return v!==null?v:(memLS.has(k)?memLS.get(k):null);}catch(e){return memLS.has(k)?memLS.get(k):null;}},
@@ -732,7 +794,7 @@ const firebaseConfig={apiKey:"AIzaSyCsRidc0smUQDaBwq-oki5NzxSHx6-ljiw",authDomai
 firebase.initializeApp(firebaseConfig);
 const db=firebase.database(),auth=firebase.auth();
 const checkIsGlobalAdmin=()=>(auth.currentUser?auth.currentUser.uid:myUid)===GLOBAL_ADMIN_UID;
-let initialAuthResolved=false,authResolveFunc=null,authWatcherBound=false;
+let initialAuthResolved=false,authResolveFunc=null,authWatcherBound=false,isCrawler=/bot|googlebot|crawler|spider|robot|crawling|lighthouse/i.test(navigator.userAgent)||!!navigator.webdriver;
 const initialAuthPromise=new Promise(r=>{authResolveFunc=r;});
 
 async function syncMyTripIndex(user){
@@ -748,7 +810,7 @@ async function syncMyTripIndex(user){
 function syncMyUserName(nameVal){
   if(!db||!myUid)return;
   const isGA=checkIsGlobalAdmin();
-  const targetVal=isGA?"サポート窓口":(nameVal||"").trim();
+  const targetVal=isGA?"👑 ねづお":sanitizeDisplayName(nameVal,myUid);
   if(!targetVal||(!isGA&&(isReservedAdminName(targetVal)||targetVal.length>20)))return;
   if(safeLS.get("nz_synced_uname_uid")===myUid&&safeLS.get("nz_synced_uname_val")===targetVal)return;
   db.ref(`userNames/${myUid}`).set(targetVal).then(()=>{safeLS.set("nz_synced_uname_uid",myUid);safeLS.set("nz_synced_uname_val",targetVal);}).catch(()=>{});
@@ -759,28 +821,53 @@ function bindAuthWatcher(){
   const finishInitial=user=>{if(done)return;done=true;initialAuthResolved=true;if(authResolveFunc){authResolveFunc(user||null);authResolveFunc=null;}};
   setTimeout(()=>finishInitial(auth.currentUser||null),3000);
   auth.onAuthStateChanged(async user=>{
-    if(!done){try{if(user&&user.uid)await syncMyTripIndex(user);}catch(e){}finishInitial(user||null);}
-    else if(user&&user.uid){syncMyTripIndex(user).catch(()=>{});}
+    if(!done){
+      if(user&&user.uid){try{await syncMyTripIndex(user);}catch(e){}finishInitial(user);}
+      else{
+        finishInitial(null);
+        if(!isCrawler)auth.signInAnonymously().catch(()=>{});
+      }
+    }else if(user&&user.uid){syncMyTripIndex(user).catch(()=>{});}
   });
 }
 async function ensureAnonAuthAndTrip(retryCount=0){
   if(auth.currentUser&&auth.currentUser.uid&&myUid===auth.currentUser.uid&&myTrip)return{uid:myUid,trip:myTrip};
-  if(/bot|googlebot|crawler|spider|robot|crawling|lighthouse/i.test(navigator.userAgent)||navigator.webdriver)return{uid:"",trip:""};
+  if(isCrawler)return{uid:"",trip:""};
   try{
     db.goOnline();
     let user=await withTimeout(initialAuthPromise,3200,auth.currentUser||null);
     if(!user||!user.uid){user=auth.currentUser;if(!user||!user.uid){const cred=await withTimeout(auth.signInAnonymously(),5000,null);user=cred&&cred.user;}}
     if(user&&user.uid){await syncMyTripIndex(user);return{uid:myUid,trip:myTrip};}
-  }catch(err){if(retryCount<2){await new Promise(r=>setTimeout(r,700*(retryCount+1)));return ensureAnonAuthAndTrip(retryCount+1);}}
+  }catch(err){if(retryCount<2){await new Promise(r=>setTimeout(r,600*(retryCount+1)));return ensureAnonAuthAndTrip(retryCount+1);}}
   return{uid:myUid,trip:myTrip};
 }
 
+const COLORS=[
+  {v:"auto",l:"#0f172a",d:"#f1f5f9",n:"標準"},
+  {v:"#64748b",l:"#475569",d:"#94a3b8",n:"スレート"},
+  {v:"#0284c7",l:"#0284c7",d:"#38bdf8",n:"ブルー"},
+  {v:"#0891b2",l:"#0e7490",d:"#22d3ee",n:"シアン"},
+  {v:"#0d9488",l:"#0f766e",d:"#2dd4bf",n:"ティール"},
+  {v:"#059669",l:"#047857",d:"#34d399",n:"エメラルド"},
+  {v:"#16a34a",l:"#15803d",d:"#4ade80",n:"グリーン"},
+  {v:"#d97706",l:"#b45309",d:"#fbbf24",n:"アンバー"},
+  {v:"#ea580c",l:"#c2410c",d:"#fb923c",n:"オレンジ"},
+  {v:"#dc2626",l:"#b91c1c",d:"#f87171",n:"レッド"},
+  {v:"#e11d48",l:"#be123c",d:"#fb7185",n:"ローズ"},
+  {v:"#db2777",l:"#be185d",d:"#f472b6",n:"ピンク"},
+  {v:"#c026d3",l:"#a21caf",d:"#e879f9",n:"マゼンタ"},
+  {v:"#9333ea",l:"#7e22ce",d:"#c084fc",n:"パープル"},
+  {v:"#7c3aed",l:"#6d28d9",d:"#a78bfa",n:"バイオレット"},
+  {v:"#4f46e5",l:"#4338ca",d:"#818cf8",n:"インディゴ"}
+];
+const colorMapByVal=new Map(COLORS.map(c=>[c.v.toLowerCase(),c]));
 const $=id=>document.getElementById(id);
-let D={},myPresenceRef=null,myName=safeLS.get("nz_ni")||"",curColor=safeLS.get("nz_color")||"#f1f5f9",tmpColor=curColor,curFontSize=safeLS.get("nz_font_size")||"medium";
+let curTheme=safeLS.get("nz_theme")==="dark"?"dark":"simple";
+let D={},myPresenceRef=null,myName=safeLS.get("nz_ni")||"",curColor=safeLS.get("nz_color")||"auto",tmpColor=curColor,curFontSize=safeLS.get("nz_font_size")||"medium";
 let isDataSaver=safeLS.get("nz_data_saver")==="true";
 let currentRoomId="",currentRoomPass="",currentPassHash="",isJoined=false,isLurking=false,activeKey=null,currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
 const unreadMsgIds=new Set(),displayedMsgIds=new Set(),processingMsgIds=new Set(),pendingSendMap=new Map(),timedOutSendMap=new Map(),failedMsgPayloads=new Map(),decodedPayloadCache=new Map(),decodedPromiseCache=new Map(),tripUidCache=new Map(),tripUidPromiseCache=new Map(),exitingUserLocks=new Set();
-let serverTimeOffset=0,isOffsetLoaded=false,isFirstLoad=true,isFirebaseListenersBound=false,isEnteringRoom=false,isExecutingExit=false,isComposingInput=false,lastCompositionEndAt=0;
+let serverTimeOffset=parseInt(safeLS.get("nz_last_server_offset")||"0",10)||0,isOffsetLoaded=false,isFirstLoad=true,isFirebaseListenersBound=false,isEnteringRoom=false,isExecutingExit=false,isComposingInput=false,lastCompositionEndAt=0,isShiftEnterInput=false,isPastingInput=false,prevMiVal="";
 let zoomState={scale:1,posX:0,posY:0,isPinching:false,isDragging:false,startX:0,startY:0,initialDist:0,initialScale:1,initialPosX:0,initialPosY:0,focalX:0,focalY:0,lastSingleTouchTime:0,lastPinchEndTime:0,hasMoved:false,swipeStartY:0,isSwipingClose:false};
 let rawPresenceMap={},currentPresenceMap={},isConnectedBound=false,roomSettings={newEntriesDisabled:false,approvedTrips:{},approvedUids:{},creatorUid:"",lurkDisabled:false,passHash:""};
 let localLastClearedTime=0,latestDisplayedTs=0,oldestDisplayedTs=0,oldestDisplayedKey="",hasMoreHistory=false,isLoadingMore=false,pendingImageBase64=null,isExecutingAutoExit=false,wasAtBottomBeforeHide=true;
@@ -788,7 +875,38 @@ let lastSpeakTs=0,lastLocalInteractTs=0,lastInteractSaveAt=0,aloneCallStartTs=0,
 let autoFollow=true,isProgrammaticScroll=false,isViewportTransitioning=false,lastScrollTopVal=0,viewportUnlockTimer=null,focusSnapTimers=[];
 let skywayContext=null,skywayRoom=null,localSkyWayMember=null,localAudioStream=null,localAudioPublication=null,myCallMode="none",isMicMuted=false,isCallingActive=false;
 const remoteAudioMap=new Map(),mediaTitleCache=new Map(),dmUserNamesCache={},dmUserNameRefs=new Map();
-let playerDrag={isDragging:false,startX:0,startY:0,initialLeft:0,initialTop:0};
+let playerDrag={isDragging:false,startX:0,startY:0,initialLeft:0,initialTop:0},isPlayerMinimized=false;
+
+function resolveUserColor(rawColor,theme=curTheme){
+  const isD=(theme==="dark");
+  if(!rawColor||rawColor==="auto"||rawColor.toLowerCase()==="#f1f5f9"||rawColor.toLowerCase()==="#0f172a")return isD?"#f1f5f9":"#0f172a";
+  if(rawColor.toLowerCase()==="#fde68a")return isD?"#fde68a":"#b45309";
+  if(rawColor.toLowerCase()==="#34d399")return isD?"#34d399":"#047857";
+  if(rawColor.toLowerCase()==="#a3e635")return isD?"#a3e635":"#4d7c0f";
+  const found=colorMapByVal.get(rawColor.toLowerCase());
+  if(found)return isD?found.d:found.l;
+  return rawColor;
+}
+function setGlobalColor(raw){document.documentElement.style.setProperty("--usr-color",resolveUserColor(raw));}
+function refreshThemeElements(){
+  setGlobalColor(curColor);
+  if(D.tli)D.tli.querySelectorAll(".sender-name[data-raw-color]").forEach(el=>{const isA=el.dataset.isAdmin==="1";el.style.color=isA?"var(--admin-tx)":resolveUserColor(el.dataset.rawColor);});
+  if(D.pl)D.pl.querySelectorAll(".chip[data-raw-color]").forEach(el=>{const isA=el.dataset.isAdmin==="1",c=isA?"var(--admin-tx)":resolveUserColor(el.dataset.rawColor);el.style.color=c;el.style.borderColor=c;});
+  if($("lobbyColorGrid"))$("lobbyColorGrid").querySelectorAll("button").forEach(b=>{b.style.backgroundColor=resolveUserColor(b.dataset.color);b.classList.toggle("sel",b.dataset.color===curColor);});
+  if(D.clrPick2)D.clrPick2.querySelectorAll("button").forEach(b=>{b.style.backgroundColor=resolveUserColor(b.dataset.color);b.classList.toggle("sel",b.dataset.color===tmpColor);});
+  updateModalColorPreview(tmpColor);
+  syncProfileValues();
+}
+function applyTheme(theme){
+  curTheme=theme==="dark"?"dark":"simple";
+  safeLS.set("nz_theme",curTheme);
+  document.documentElement.setAttribute("data-theme",curTheme);
+  const mtc=$("metaThemeColor");if(mtc)mtc.setAttribute("content",curTheme==="dark"?"#0f172a":"#ffffff");
+  if($("lobbyThemeToggle"))$("lobbyThemeToggle").checked=(curTheme==="dark");
+  if($("modalThemeToggle"))$("modalThemeToggle").checked=(curTheme==="dark");
+  refreshThemeElements();
+}
+applyTheme(curTheme);
 
 const hasCurrentRoomAdminPower=()=>{if(!isJoined||currentRoomMeta.isDm)return false;const realUid=auth.currentUser?auth.currentUser.uid:myUid;if(!realUid||!currentRoomId)return false;return currentRoomId==="official"?checkIsGlobalAdmin():(roomSettings.creatorUid&&realUid===roomSettings.creatorUid);};
 const _txtEnc=(typeof TextEncoder!=='undefined')?new TextEncoder():null,_txtDec=(typeof TextDecoder!=='undefined')?new TextDecoder():null;
@@ -813,7 +931,7 @@ async function decodeMsgPayload(m){
     if(decodedPayloadCache.has(m.d)){const p=decodedPayloadCache.get(m.d);m.n=p.n;m.p=authenticTrip;m.m=p.m;return m;}
     let pPromise=decodedPromiseCache.get(m.d);
     if(!pPromise){
-      pPromise=(async()=>{try{const parsed=JSON.parse(await E2EE.decrypt(m.d,activeKey)),res={n:parsed.n||"",m:parsed.m||""};if(decodedPayloadCache.size>200)decodedPayloadCache.delete(decodedPayloadCache.keys().next().value);decodedPayloadCache.set(m.d,res);return res;}catch(e){return{n:m.u==="system"?"システム":"不明",m:"[復号エラー]"};}finally{decodedPromiseCache.delete(m.d);}})();
+      pPromise=(async()=>{try{const parsed=JSON.parse(await E2EE.decrypt(m.d,activeKey)),res={n:parsed.n||"",m:parsed.m||""};if(decodedPayloadCache.size>120)decodedPayloadCache.delete(decodedPayloadCache.keys().next().value);decodedPayloadCache.set(m.d,res);return res;}catch(e){return{n:m.u==="system"?"システム":"不明",m:"[復号エラー]"};}finally{decodedPromiseCache.delete(m.d);}})();
       decodedPromiseCache.set(m.d,pPromise);
     }
     const res=await pPromise;m.n=res.n;m.p=authenticTrip;m.m=res.m;return m;
@@ -822,15 +940,11 @@ async function decodeMsgPayload(m){
     return m;
   }
 }
-const COLORS=[{v:"#f1f5f9",n:"ホワイト"},{v:"#94a3b8",n:"グレー"},{v:"#38bdf8",n:"スカイ"},{v:"#06b6d4",n:"シアン"},{v:"#34d399",n:"ミント"},{v:"#10b981",n:"エメラルド"},{v:"#a3e635",n:"ライム"},{v:"#fde68a",n:"イエロー"},{v:"#f59e0b",n:"アンバー"},{v:"#fb923c",n:"オレンジ"},{v:"#f87171",n:"レッド"},{v:"#f43f5e",n:"ローズ"},{v:"#f472b6",n:"ピンク"},{v:"#c084fc",n:"ラベンダー"},{v:"#a855f7",n:"パープル"},{v:"#818cf8",n:"インディゴ"}];
-const renderedMwNodes=new Map(),setGlobalColor=c=>document.documentElement.style.setProperty("--usr-color",c);setGlobalColor(curColor);
+
+const renderedMwNodes=new Map();
 function setGlobalFontSize(size){curFontSize=size;safeLS.set("nz_font_size",size);document.documentElement.setAttribute("data-font-size",size);document.querySelectorAll(".fsize-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.size===size));}
 setGlobalFontSize(curFontSize);
-function setDataSaverMode(enabled){
-  isDataSaver=!!enabled;safeLS.set("nz_data_saver",isDataSaver?"true":"false");
-  if($("dataSaverToggle"))$("dataSaverToggle").checked=isDataSaver;
-  if($("lobbyDataSaverToggle"))$("lobbyDataSaverToggle").checked=isDataSaver;
-}
+function setDataSaverMode(enabled){isDataSaver=!!enabled;safeLS.set("nz_data_saver",isDataSaver?"true":"false");if($("dataSaverToggle"))$("dataSaverToggle").checked=isDataSaver;if($("lobbyDataSaverToggle"))$("lobbyDataSaverToggle").checked=isDataSaver;}
 setDataSaverMode(isDataSaver);
 
 const getTrueTime=()=>{const t=Date.now()+serverTimeOffset;return isNaN(t)?Date.now():t;},getMsgTime=m=>(m&&m.t?(typeof m.t==="number"?m.t:(parseInt(m.t,10)||getTrueTime())):getTrueTime()),escapeHtml=str=>typeof str!=="string"?"":str.replace(/[&<>'"]/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t]||t));
@@ -846,7 +960,7 @@ function compressImageToDataUrl(file){
       const img=new Image();
       img.onload=()=>{
         let w=img.width,h=img.height;
-        if(w>maxDim||h>maxDim){if(w>h){h=Math.round((h*maxDim)/w);w=maxDim;}else{w=Math.round((w*maxDim)/h);h=maxDim;}}
+        if(w>maxDim||h>maxDim){if(w>h){h=Math.round((h*maxDim)/w);w=maxDim;}else{w=Math.round((w*maxDim)/h);h=maxHeight=maxDim;}}
         const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
         const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
         const mime=supportsWebp?"image/webp":"image/jpeg";
@@ -859,31 +973,73 @@ function compressImageToDataUrl(file){
     reader.onerror=reject;reader.readAsDataURL(file);
   });
 }
+
+function parseYoutubeUrl(url){
+  if(!url)return{id:"",start:0};
+  const m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([a-zA-Z0-9_-]{11})/i);
+  if(!m||!m[1])return{id:"",start:0};
+  let start=0;
+  const tm=url.match(/[?&#](?:t|start)=([0-9hms]+)/i);
+  if(tm&&tm[1]){
+    const val=tm[1];
+    if(/^\d+$/.test(val))start=parseInt(val,10);
+    else{
+      const hr=val.match(/(\d+)h/i),mn=val.match(/(\d+)m/i),sc=val.match(/(\d+)s/i);
+      start=(hr?parseInt(hr[1],10)*3600:0)+(mn?parseInt(mn[1],10)*60:0)+(sc?parseInt(sc[1],10):0);
+    }
+  }
+  return{id:m[1],start};
+}
+function getNicoId(url){const m=url?url.match(/(?:nicovideo\.jp\/watch\/|nico\.ms\/)((?:sm|so|nm)\d+|\d{6,})/i):null;return m?m[1]:"";}
+function getAudioFileName(url){try{const u=new URL(url),parts=u.pathname.split("/");return decodeURIComponent(parts[parts.length-1]||"音声ファイル");}catch(e){return"音声ファイル";}}
+
 function fetchAndApplyMediaTitle(url,elId){
   if(isDataSaver||!url||!elId)return;
   if(mediaTitleCache.has(url)){const el=document.getElementById(elId);if(el)el.textContent=mediaTitleCache.get(url);return;}
-  const isYt=/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))/i.test(url),isNico=/(?:nicovideo\.jp\/watch\/|nico\.ms\/)(sm\d+|so\d+|nm\d+|1\d+)/i.test(url);
-  if(isYt){let cleanUrl=url;const m=url.match(/(?:youtu\.be\/|shorts\/|live\/)([a-zA-Z0-9_-]+)/i);if(m&&m[1])cleanUrl=`https://www.youtube.com/watch?v=${m[1]}`;fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`).then(r=>r.json()).then(d=>{if(d&&d.title){if(mediaTitleCache.size>100)mediaTitleCache.delete(mediaTitleCache.keys().next().value);mediaTitleCache.set(url,d.title);const el=document.getElementById(elId);if(el)el.textContent=d.title;}}).catch(()=>{});}
-  else if(isNico){fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{if(d&&d.title){if(mediaTitleCache.size>100)mediaTitleCache.delete(mediaTitleCache.keys().next().value);mediaTitleCache.set(url,d.title);const el=document.getElementById(elId);if(el)el.textContent=d.title;}}).catch(()=>{});}
+  const yt=parseYoutubeUrl(url),nicoId=getNicoId(url);
+  if(yt.id){
+    const cleanUrl=`https://www.youtube.com/watch?v=${yt.id}`;
+    fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`).then(r=>r.json()).then(d=>{if(d&&d.title){if(mediaTitleCache.size>100)mediaTitleCache.delete(mediaTitleCache.keys().next().value);mediaTitleCache.set(url,d.title);const el=document.getElementById(elId);if(el)el.textContent=d.title;}}).catch(()=>{});
+  }else if(nicoId){
+    fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`).then(r=>r.json()).then(d=>{if(d&&d.title){if(mediaTitleCache.size>100)mediaTitleCache.delete(mediaTitleCache.keys().next().value);mediaTitleCache.set(url,d.title);const el=document.getElementById(elId);if(el)el.textContent=d.title;}}).catch(()=>{});
+  }
 }
+
 function renderMessageBody(text){
-  if(!text)return"";const reg=/(https?:\/\/[^\s\n<>"]+|data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)/gi;
-  return text.split(reg).map((part,i)=>{
+  if(!text)return"";
+  return text.split(MSG_TOKEN_RE).map((part,i)=>{
     if(i%2===0)return escapeHtml(part);const url=part;
     if(url.startsWith("data:image/")||/\.(jpeg|jpg|gif|png|webp)($|\?)/i.test(url)){const s=escapeHtml(url);return`<div style="margin-top:2px;"><img class="inline-img safe-img-click" src="${s}" data-url="${s}" alt="画像" loading="lazy" decoding="async"></div>`;}
-    const cUrl=escapeHtml(url),isYtL=/youtube\.com\/live\/([a-zA-Z0-9_-]+)/i.test(url),isYtS=/youtube\.com\/shorts\/([a-zA-Z0-9_-]+)/i.test(url),isYtV=!isYtL&&!isYtS&&/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))/i.test(url),isNico=/(?:nicovideo\.jp\/watch\/|nico\.ms\/)(sm\d+|so\d+|nm\d+|1\d+)/i.test(url),isAudio=/\.(mp3|wav|ogg|m4a|aac)($|\?)/i.test(url),isTiktok=/(?:tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com)/i.test(url),isInsta=/instagram\.com\/(?:p|reel|tv)/i.test(url);
-    if(isYtL||isYtS||isYtV||isNico||isAudio){let b="YouTube",type="youtube",bg="#e11d48";if(isYtL){b="YouTube Live";type="youtube-live";}else if(isYtS){b="Shorts";type="yt-shorts";}else if(isNico){b="ニコニコ動画";type="niconico";bg="#0284c7";}else if(isAudio){b="Audio";type="audio";bg="#10b981";}const titleElId="m_title_"+Math.random().toString(36).substring(2,9);if(isYtL||isYtS||isYtV||isNico)setTimeout(()=>fetchAndApplyMediaTitle(url,titleElId),10);return`<div class="media-link-container"><div class="media-inline-row"><span class="media-badge" style="background:${bg};">${b}</span><a id="${titleElId}" href="${cUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;overflow-wrap:anywhere;">${cUrl}</a><button class="open-player-btn safe-player-click" data-url="${cUrl}" data-type="${type}">再生</button></div></div>`;}
-    if(isTiktok||isInsta){const b=isTiktok?"TikTok":"Instagram",bg=isTiktok?"#010101":"linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)";return`<div class="media-link-container"><div class="media-inline-row"><span class="media-badge" style="background:${bg};">${b}</span><a href="${cUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;overflow-wrap:anywhere;">${cUrl}</a><a class="open-player-btn" href="${cUrl}" target="_blank" rel="noopener noreferrer">開く</a></div></div>`;}
-    return`<a href="${cUrl}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere;">${cUrl}</a>`;
+    const cUrl=escapeHtml(url),yt=parseYoutubeUrl(url),isYtL=/youtube\.com\/live\//i.test(url),isYtS=/youtube\.com\/shorts\//i.test(url),nicoId=getNicoId(url),isAudio=/\.(mp3|wav|ogg|m4a|aac|flac|opus)($|\?)/i.test(url),isTiktok=/(?:tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com)/i.test(url),isInsta=/instagram\.com\/(?:p|reel|tv)/i.test(url);
+    if(yt.id||nicoId||isAudio){
+      let b="YouTube",type="youtube",bg="#e11d48",displayLabel=cUrl;
+      if(isYtL){b="YouTube Live";type="youtube-live";}
+      else if(isYtS){b="Shorts";type="yt-shorts";}
+      else if(nicoId){b="ニコニコ動画";type="niconico";bg="#0284c7";}
+      else if(isAudio){b="音声";type="audio";bg="#10b981";displayLabel=escapeHtml(getAudioFileName(url));}
+      const titleElId="m_title_"+Math.random().toString(36).substring(2,9);
+      if(yt.id||nicoId)setTimeout(()=>fetchAndApplyMediaTitle(url,titleElId),10);
+      return`<div class="media-link-container"><div class="media-head-row"><span class="media-badge" style="background:${bg};">${b}</span><span class="media-ext-hint">リンクで外部へ ${SVG_ICONS.ext}</span></div><a id="${titleElId}" class="media-title-link" href="${cUrl}" target="_blank" rel="noopener noreferrer">${displayLabel}</a><button class="open-player-btn safe-player-click" data-url="${cUrl}" data-type="${type}" data-title-id="${titleElId}">${SVG_ICONS.play}<span>その場で再生</span></button></div>`;
+    }
+    if(isTiktok||isInsta){
+      const b=isTiktok?"TikTok":"Instagram",bg=isTiktok?"#010101":"linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)";
+      return`<div class="media-link-container"><div class="media-head-row"><span class="media-badge" style="background:${bg};">${b}</span><span class="media-ext-hint">外部サイト ${SVG_ICONS.ext}</span></div><a class="media-title-link" href="${cUrl}" target="_blank" rel="noopener noreferrer">${cUrl}</a><a class="open-player-btn" href="${cUrl}" target="_blank" rel="noopener noreferrer">${SVG_ICONS.ext}<span>外部で開く</span></a></div>`;
+    }
+    return`<a href="${cUrl}" target="_blank" rel="noopener noreferrer">${cUrl}</a>`;
   }).join("");
 }
+
 function cMsg(m,isPending=false){
   const isSys=(m.u==="system"||m.sys),ts=getMsgTime(m),dt=fDT_parts(ts);
   if(isSys){const div=document.createElement("div");div.className="sys-msg";div.dataset.mid=m.id;div.dataset.ts=ts;div.innerHTML=`${escapeHtml(m.m)} <span class="sys-ts">${dt.date} ${dt.time}</span>`;return div;}
   const isMine=(m.u===myUid),mw=document.createElement("div");mw.className=`mw ${isMine?"my-msg":"other-msg"}`;mw.dataset.mid=m.id;mw.dataset.ts=ts;
-  const isAdminMsg=(m.u===GLOBAL_ADMIN_UID);let senderDisplayName=isAdminMsg?"サポート窓口":(m.n||'ゲスト');
-  if(currentRoomMeta.isDm&&!isMine&&!isAdminMsg&&currentRoomMeta.partnerName)senderDisplayName=currentRoomMeta.partnerName;
-  const header=document.createElement("div");header.className="sender-header";header.innerHTML=`<span class="sender-name" style="color:${isAdminMsg?'#38bdf8':escapeHtml(m.c||'#f1f5f9')};">${escapeHtml(senderDisplayName)}</span><span class="sender-trip">${escapeHtml(m.p||'')}</span>`;mw.appendChild(header);
+  const isAdminMsg=(m.u===GLOBAL_ADMIN_UID);
+  let senderDisplayName=isAdminMsg?"👑 ねづお":sanitizeDisplayName(m.n,m.u);
+  if(currentRoomMeta.isDm&&!isMine&&!isAdminMsg&&currentRoomMeta.partnerName)senderDisplayName=sanitizeDisplayName(currentRoomMeta.partnerName,m.u);
+  const rawCol=m.c||"auto",dispCol=isAdminMsg?"var(--admin-tx)":resolveUserColor(rawCol);
+  const header=document.createElement("div");header.className="sender-header";
+  header.innerHTML=`<span class="sender-name" data-raw-color="${escapeHtml(rawCol)}" data-is-admin="${isAdminMsg?"1":"0"}" style="color:${dispCol};">${escapeHtml(senderDisplayName)}</span><span class="sender-trip">${escapeHtml(m.p||'')}</span>`;
+  mw.appendChild(header);
   const bubbleRow=document.createElement("div");bubbleRow.className="bubble-row";
   const bubble=document.createElement("div");bubble.className="mb-bubble";bubble.innerHTML=renderMessageBody(m.m);
   bubble.querySelectorAll("img").forEach(img=>img.addEventListener("load",()=>{if(isEnteringRoom||(autoFollow&&!document.hidden))snapToBottom(true);},{once:true}));
@@ -954,19 +1110,15 @@ async function trimRoomMessagesIfNeeded(roomId){
     if(!oldSnap)return;
     const delUpdates={},isGA=checkIsGlobalAdmin(),isHost=roomSettings.creatorUid===myUid,isDm=roomId.startsWith("dm_"),nowTrue=getTrueTime();
     oldSnap.forEach(c=>{
-      const v=c.val(),mid=c.key;
-      if(!v)return;
+      const v=c.val(),mid=c.key;if(!v)return;
       const canDel=isGA||isDm||(roomId!=="official"&&isHost)||(v.u===myUid)||(v.u==="system"&&typeof v.t==="number"&&(nowTrue-v.t>=3600000));
-      if(canDel){
-        delUpdates[`chat/${roomId}/${mid}`]=null;
-        if(isDm&&currentRoomMeta.targetUid)delUpdates[`userDms/${currentRoomMeta.targetUid}/${roomId}/unreadIds/${mid}`]=null;
-      }
+      if(canDel){delUpdates[`chat/${roomId}/${mid}`]=null;if(isDm&&currentRoomMeta.targetUid)delUpdates[`userDms/${currentRoomMeta.targetUid}/${roomId}/unreadIds/${mid}`]=null;}
     });
     if(Object.keys(delUpdates).length>0)await db.ref().update(delUpdates).catch(()=>{});
   }catch(e){}
 }
 
-async function destroyRoomIfEmpty(roomId){if(!roomId||roomId==="official"||roomId.startsWith("dm_")||!db)return;try{const pSnap=await db.ref(`presence/${roomId}`).once("value"),val=pSnap.val();if(!val||Object.keys(val).length===0){const u={};u[`chat/${roomId}`]=null;u[`presence/${roomId}`]=null;u[`settings/${roomId}`]=null;u[`banlist/${roomId}`]=null;await db.ref().update(u);}}catch(e){}}
+async function destroyRoomIfEmpty(roomId){if(!roomId||roomId==="official"||roomId.startsWith("dm_")||!db)return;try{const pSnap=await db.ref(`presence/${roomId}`).once("value"),val=pSnap.val();if(!val||Object.keys(val).length===0){const u={};u[`chat/${roomId}`]=null;u[`settings/${roomId}`]=null;u[`banlist/${roomId}`]=null;await db.ref().update(u);}}catch(e){}}
 async function syncCallStatusToFirebase(mode,muted){myCallMode=mode;isMicMuted=muted;if(isLurking||currentRoomMeta.isDm||!isJoined||!db||!currentRoomId||!myUid)return;try{await db.ref(`presence/${currentRoomId}/${myUid}`).update({callMode:mode,isMuted:muted});}catch(e){}}
 
 function syncCallControlUI(){
@@ -1007,6 +1159,16 @@ async function leaveSkyWayCall(){
   syncCallControlUI();
   if(isJoined&&document.hidden)stopSmartAutoExitChecker();
 }
+function bindLocalMicEndedFallback(){
+  if(!localAudioStream||!localAudioStream.track)return;
+  localAudioStream.track.onended=async()=>{
+    if(!isCallingActive||myCallMode!=="speaker")return;
+    showToast("マイク入力が切断されたため聴くだけモードへ切り替えます",3500);
+    if(localAudioPublication){try{await localAudioPublication.cancel();}catch(e){}localAudioPublication=null;}
+    localAudioStream=null;isMicMuted=false;
+    await syncCallStatusToFirebase("listener",false);syncCallControlUI();
+  };
+}
 async function startSkyWayCall(targetMode="speaker"){
   unlockBrowserAudio();
   if(isCallingActive){await leaveSkyWayCall();return;}if(isLurking)targetMode="listener";
@@ -1023,8 +1185,8 @@ async function startSkyWayCall(targetMode="speaker"){
     localSkyWayMember=await skywayRoom.join();
     if(targetMode==="speaker"&&!isLurking){
       localAudioStream=await SkyWayStreamFactory.createMicrophoneAudioStream({echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:isDataSaver?16000:48000});
-      const maxBr=isDataSaver?10000:16000;
-      localAudioPublication=await localSkyWayMember.publish(localAudioStream,{type:"sfu",encodings:[{maxBitrate:maxBr}]});
+      localAudioPublication=await localSkyWayMember.publish(localAudioStream,{type:"sfu",encodings:[{maxBitrate:isDataSaver?10000:16000}]});
+      bindLocalMicEndedFallback();
       isMicMuted=false;await syncCallStatusToFirebase("speaker",false);
     }else{
       isMicMuted=false;await syncCallStatusToFirebase("listener",false);
@@ -1047,7 +1209,6 @@ async function startSkyWayCall(targetMode="speaker"){
     skywayRoom.publications.forEach(subscribeTrack);skywayRoom.onStreamPublished.add(e=>subscribeTrack(e.publication));
     skywayRoom.onStreamUnpublished.add(e=>{if(remoteAudioMap.has(e.publication.id)){const el=remoteAudioMap.get(e.publication.id);try{if(el.srcObject&&el.srcObject.getTracks)el.srcObject.getTracks().forEach(t=>t.stop());}catch(e){}el.srcObject=null;el.remove();remoteAudioMap.delete(e.publication.id);}});
   }catch(err){
-    console.error("SkyWay error:",err);
     const msg=(err&&err.name==="NotAllowedError")?"マイクの使用が許可されていません。聴くだけモードをお試しください":"通話接続に失敗しました";
     showToast(msg,3800);await leaveSkyWayCall();
   }
@@ -1066,6 +1227,7 @@ async function toggleCallRoleWithConfirm(){
       const sdk=await loadSkyWaySdk();const{SkyWayStreamFactory}=sdk;
       localAudioStream=await SkyWayStreamFactory.createMicrophoneAudioStream({echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:isDataSaver?16000:48000});
       localAudioPublication=await localSkyWayMember.publish(localAudioStream,{type:"sfu",encodings:[{maxBitrate:isDataSaver?10000:16000}]});
+      bindLocalMicEndedFallback();
       isMicMuted=false;await syncCallStatusToFirebase("speaker",false);syncCallControlUI();
     }catch(err){showToast("マイクを取得できませんでした");}
   }
@@ -1111,12 +1273,12 @@ async function doExit(isAuto=false,isSilent=false,keepCall=false){
     clearSessionStorageKeys();
     currentRoomId="";currentRoomPass="";currentPassHash="";activeKey=null;lastSpeakTs=0;lastLocalInteractTs=0;aloneCallStartTs=0;sentSinceTrim=0;
     currentRoomMeta={isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
-    clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();updateSendBtnState();}
+    clearChatUIOnly();if(D.mi){D.mi.value="";prevMiVal="";D.mi.style.height="auto";updateClrMsgBtnVisibility();updateSendBtnState();}
     switchScreen("lobby");hideRoomHeaderElements();validateLobbyInputs();
     if(!keepCall){try{await leaveSkyWayCall();}catch(e){}}
     if(hadJoined&&!wasLurking&&!isAuto&&!isSilent&&!prevIsDm&&prevRoomId&&db&&myUid){
       try{
-        const exitTs=getTrueTime(),cleanName=checkIsGlobalAdmin()?"サポート窓口":(myName||safeLS.get("nz_ni")||"ゲスト").trim();
+        const exitTs=getTrueTime(),cleanName=checkIsGlobalAdmin()?"👑 ねづお":sanitizeDisplayName(myName||safeLS.get("nz_ni"),myUid);
         const encExit=await encodeMsgPayload("システム",`${cleanName} ${myTrip}`.trim()+" が退出しました",prevKey);
         const u={};u[`presence/${prevRoomId}/${myUid}`]=null;u[`chat/${prevRoomId}/sys_exit_${myUid}_${exitTs}`]={u:"system",c:"#f43f5e",d:encExit,t:exitTs,sys:true};
         await db.ref().update(u).catch(()=>{});
@@ -1133,7 +1295,7 @@ async function processAutoExitForUser(targetUid,userData,targetRoomId=currentRoo
   try{
     const tx=await removePresenceWithLock(targetRoomId,targetUid,true);if(!tx.committed)return;
     const prev=tx.val||userData,rawBase=parseInt(prev.t,10)||(getTrueTime()-ROOM_AUTO_EXIT_MS),exactExpiryTime=rawBase+ROOM_AUTO_EXIT_MS;
-    const userName=(targetUid===GLOBAL_ADMIN_UID)?"サポート窓口":(prev.n||"ゲスト").trim(),userTrip=(prev.p||"").trim();
+    const userName=sanitizeDisplayName(prev.n,targetUid),userTrip=(prev.p||"").trim();
     const encD=await encodeMsgPayload("システム",`${userName} ${userTrip}`.trim()+" が自動退室しました（30分無発言）");
     await db.ref(`chat/${targetRoomId}/sys_autoexit_${targetUid}_${exactExpiryTime}`).set({u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true}).catch(()=>{});
     await destroyRoomIfEmpty(targetRoomId);
@@ -1151,7 +1313,7 @@ async function triggerSelfAutoExit(forceImmediate=false){
     if(pSnap&&pSnap.exists()){
       const prev=pSnap.val()||{},now=getTrueTime(),pt=parseInt(prev.t,10);
       if(forceImmediate||isNaN(pt)||pt<=0||(isOffsetLoaded&&now>=pt+ROOM_AUTO_EXIT_MS)){
-        const cleanName=checkIsGlobalAdmin()?"サポート窓口":(myName||safeLS.get("nz_ni")||prev.n||"ゲスト").trim(),cleanTrip=myTrip||"";
+        const cleanName=checkIsGlobalAdmin()?"👑 ねづお":sanitizeDisplayName(myName||safeLS.get("nz_ni")||prev.n,uid),cleanTrip=myTrip||"";
         let rawBase=(!isNaN(pt)&&pt>0)?pt:lastSpeakTs;if(!rawBase||rawBase<=0)rawBase=now-ROOM_AUTO_EXIT_MS;
         const exactExpiryTime=forceImmediate?now:(rawBase+ROOM_AUTO_EXIT_MS);
         const reason=forceImmediate?" が自動退室しました（通話無操作終了）":" が自動退室しました（30分無発言）";
@@ -1167,7 +1329,6 @@ async function triggerSelfAutoExit(forceImmediate=false){
 async function checkAndTriggerExactAutoExit(){
   if(!isJoined||!db||!currentRoomId||isExecutingAutoExit||isExecutingExit)return;
   const nowLocal=Date.now();
-
   if(isLurking||currentRoomMeta.isDm){
     if(lastLocalInteractTs>0){
       const rem=DM_LURK_IDLE_MS-(nowLocal-lastLocalInteractTs);
@@ -1177,10 +1338,8 @@ async function checkAndTriggerExactAutoExit(){
     }
     return;
   }
-
   if(!isOffsetLoaded)return;
   const nowTrue=getTrueTime();
-
   if(isCallingActive){
     const memberCnt=(skywayRoom&&skywayRoom.members)?skywayRoom.members.length:1;
     if(memberCnt<=1){if(!aloneCallStartTs)aloneCallStartTs=nowLocal;}else{aloneCallStartTs=0;}
@@ -1199,7 +1358,6 @@ async function checkAndTriggerExactAutoExit(){
       if(rem<=60000&&!warnedAutoExit){warnedAutoExit=true;showToast("あと1分で自動退室します（発言で延長）",4000);}
     }
   }
-
   const expiredList=Object.entries(rawPresenceMap).filter(([id,u])=>{if(id===myUid||!u)return false;const pt=parseInt(u.t,10);return isNaN(pt)||pt<=0||(nowTrue>=pt+ROOM_AUTO_EXIT_MS);});
   if(expiredList.length>0)await Promise.all(expiredList.map(([id,u])=>processAutoExitForUser(id,u,currentRoomId)));
 }
@@ -1211,7 +1369,7 @@ async function cleanupExpiredMembersFromMap(roomId,pVal,tempKey){
   await Promise.all(expired.map(async([zUid,zData])=>{
     const tx=await removePresenceWithLock(roomId,zUid,true);
     if(tx.committed){
-      const prev=tx.val||zData,rawBase=parseInt(prev.t,10)||(now-ROOM_AUTO_EXIT_MS),exactExpiryTime=rawBase+ROOM_AUTO_EXIT_MS,name=(zUid===GLOBAL_ADMIN_UID)?"サポート窓口":(prev.n||"ゲスト").trim(),trip=(prev.p||"").trim();
+      const prev=tx.val||zData,rawBase=parseInt(prev.t,10)||(now-ROOM_AUTO_EXIT_MS),exactExpiryTime=rawBase+ROOM_AUTO_EXIT_MS,name=sanitizeDisplayName(prev.n,zUid),trip=(prev.p||"").trim();
       const encD=await encodeMsgPayload("システム",`${name} ${trip}`.trim()+" が自動退室しました（30分無発言）",tempKey);
       await db.ref(`chat/${roomId}/sys_autoexit_${zUid}_${exactExpiryTime}`).set({u:"system",c:"#f43f5e",d:encD,t:exactExpiryTime,sys:true}).catch(()=>{});
     }
@@ -1225,40 +1383,41 @@ async function performHierarchicalCleanup(){
     for(const[rId,members]of Object.entries(presVal)){
       if(!members)continue;let activeCount=0;
       for(const[uId,uData]of Object.entries(members)){const t=parseInt(uData&&uData.t,10);if(!t||now-t>=ROOM_AUTO_EXIT_MS)db.ref(`presence/${rId}/${uId}`).remove().catch(()=>{});else activeCount++;}
-      if(activeCount===0&&rId!=="official"&&!rId.startsWith("dm_")){const del={};del[`chat/${rId}`]=null;del[`presence/${rId}`]=null;del[`settings/${rId}`]=null;del[`banlist/${rId}`]=null;db.ref().update(del).catch(()=>{});}
+      if(activeCount===0&&rId!=="official"&&!rId.startsWith("dm_")){const del={};del[`chat/${rId}`]=null;del[`settings/${rId}`]=null;del[`banlist/${rId}`]=null;db.ref().update(del).catch(()=>{});}
     }
   }catch(e){}
 }
 
 async function syncSingleMessage(m){
-  if(!m||!m.id||displayedMsgIds.has(m.id)||processingMsgIds.has(m.id))return;processingMsgIds.add(m.id);
+  if(!m||!m.id||displayedMsgIds.has(m.id)||processingMsgIds.has(m.id))return;
+  const matchedLocalId=m.cid?(pendingSendMap.get(m.cid)||timedOutSendMap.get(m.cid)):null;
+  if(matchedLocalId){
+    pendingSendMap.delete(m.cid);timedOutSendMap.delete(m.cid);failedMsgPayloads.delete(matchedLocalId);
+    const localEl=renderedMwNodes.get(matchedLocalId);
+    if(localEl){
+      localEl.classList.remove("is-pending","is-failed");
+      const errN=localEl.querySelector(".local-err-note");if(errN)errN.remove();
+      const actR=localEl.querySelector(".msg-act-row");if(actR)actR.remove();
+      const ts=getMsgTime(m),dt=fDT_parts(ts);
+      localEl.dataset.mid=m.id;localEl.dataset.ts=ts;
+      renderedMwNodes.delete(matchedLocalId);renderedMwNodes.set(m.id,localEl);
+      displayedMsgIds.delete(matchedLocalId);displayedMsgIds.add(m.id);
+      const tsD=localEl.querySelector(".ts-date"),tsT=localEl.querySelector(".ts-time");
+      if(tsD)tsD.textContent=dt.date;if(tsT)tsT.textContent=dt.time;
+      const meta=localEl.querySelector(".bubble-meta");
+      if(meta&&(hasCurrentRoomAdminPower()||(!isLurking&&m.u===myUid))){
+        const row=document.createElement("div");row.className="msg-act-row";
+        const delBtn=document.createElement("button");delBtn.className="msg-del-btn";delBtn.dataset.mid=m.id;delBtn.title="削除";delBtn.innerHTML=SVG_ICONS.trash;
+        row.appendChild(delBtn);meta.appendChild(row);
+      }
+      if(ts>latestDisplayedTs)latestDisplayedTs=ts;
+      if(autoFollow&&!document.hidden)snapToBottom(true);
+      updateJumpBtns();return;
+    }
+  }
+  processingMsgIds.add(m.id);
   try{
     await decodeMsgPayload(m);processingMsgIds.delete(m.id);
-    const matchedLocalId=m.cid?(pendingSendMap.get(m.cid)||timedOutSendMap.get(m.cid)):null;
-    if(matchedLocalId){
-      pendingSendMap.delete(m.cid);timedOutSendMap.delete(m.cid);failedMsgPayloads.delete(matchedLocalId);
-      const localEl=renderedMwNodes.get(matchedLocalId);
-      if(localEl){
-        localEl.classList.remove("is-pending","is-failed");
-        const errN=localEl.querySelector(".local-err-note");if(errN)errN.remove();
-        const actR=localEl.querySelector(".msg-act-row");if(actR)actR.remove();
-        const ts=getMsgTime(m),dt=fDT_parts(ts);
-        localEl.dataset.mid=m.id;localEl.dataset.ts=ts;
-        renderedMwNodes.delete(matchedLocalId);renderedMwNodes.set(m.id,localEl);
-        displayedMsgIds.delete(matchedLocalId);displayedMsgIds.add(m.id);
-        const tsD=localEl.querySelector(".ts-date"),tsT=localEl.querySelector(".ts-time");
-        if(tsD)tsD.textContent=dt.date;if(tsT)tsT.textContent=dt.time;
-        const meta=localEl.querySelector(".bubble-meta");
-        if(meta&&(hasCurrentRoomAdminPower()||(!isLurking&&m.u===myUid))){
-          const row=document.createElement("div");row.className="msg-act-row";
-          const delBtn=document.createElement("button");delBtn.className="msg-del-btn";delBtn.dataset.mid=m.id;delBtn.title="削除";delBtn.innerHTML=SVG_ICONS.trash;
-          row.appendChild(delBtn);meta.appendChild(row);
-        }
-        if(ts>latestDisplayedTs)latestDisplayedTs=ts;
-        if(autoFollow&&!document.hidden)snapToBottom(true);
-        updateJumpBtns();return;
-      }
-    }
     if(displayedMsgIds.has(m.id))return;
     if(currentRoomMeta.isDm&&m.u!==myUid&&m.u!=="system"&&m.u!==GLOBAL_ADMIN_UID&&m.n&&m.n!==currentRoomMeta.partnerName)applyInstantPartnerName(m.n);
     const shouldFollow=isEnteringRoom||(autoFollow&&!document.hidden);
@@ -1278,7 +1437,7 @@ function injectAdminUIIfNeeded(){
   if(!btnMount.querySelector("#admBtn")){btnMount.innerHTML=`<button class="ib-act-btn" id="admBtn">${SVG_ICONS.gear}<span>管理</span></button>`;$("admBtn").addEventListener("click",e=>{e.preventDefault();const acc=$("adminAccordion");if(!acc)return;const isS=acc.style.display==="flex";lockViewportTransition(250);acc.style.display=isS?"none":"flex";if(!isS)updateAdminAccordionFields();if(autoFollow)snapToBottom(true);updateJumpBtns();});}
   if(!accMount.querySelector("#adminAccordion")){
     const isOff=(currentRoomId==="official");
-    accMount.innerHTML=`<div id="adminAccordion"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);padding-bottom:6px;"><span id="adminAccordionTitle" style="font-size:12px;font-weight:700;color:var(--tx);">${isOff?"ラウンジ管理":"ルーム管理"}</span></div><div id="admGeneralSettingsGroup" style="display:flex;flex-direction:column;gap:8px;width:100%;"><div style="display:flex;align-items:center;justify-content:flex-start;gap:20px;flex-wrap:wrap;row-gap:8px;"><label class="toggle-switch"><input type="checkbox" id="admStopJoin"><span class="toggle-slider"></span><span class="toggle-label">新規入室を制限</span></label>${isOff?`<label class="toggle-switch"><input type="checkbox" id="admStopLurk"><span class="toggle-slider"></span><span class="toggle-label" style="color:#38bdf8;">閲覧モードを禁止</span></label>`:''}</div></div><div style="display:flex;gap:6px;align-items:center;width:100%;"><button class="btn" id="admMembersToggleBtn" style="background:var(--s2);border:1px solid var(--bd2);color:var(--tx);font-size:11px;height:28px;flex:1;border-radius:8px;">メンバー管理</button></div><div id="admClearChatContainer" style="display:none;width:100%;"><button class="btn" id="admClearChatBtn" style="background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.35);color:#fda4af;font-size:11px;height:28px;width:100%;border-radius:8px;">履歴をすべて消去</button></div><div id="admDestroyRoomContainer" style="display:none;width:100%;"><button class="btn" id="admDestroyRoomBtn" style="background:rgba(244,63,94,0.2);border:1px solid rgba(244,63,94,0.45);color:#fda4af;font-size:11px;height:28px;width:100%;border-radius:8px;">ルームを解散して消去</button></div><div id="admMembersDrawer" style="display:none;flex-direction:column;gap:8px;border-top:1px solid var(--bd);padding-top:8px;width:100%;"><div><label style="font-size:10px;font-weight:600;color:var(--mu);display:block;margin-bottom:4px;">事前承認ユーザーID（6文字）</label><div style="display:flex;gap:6px;"><input type="text" id="admTripInput" class="inp" placeholder="例: 7Xm2Qp" maxlength="12" autocomplete="off" style="height:28px;font-size:12px;width:140px;padding:2px 8px;"><button class="btn" id="admTripAddBtn" style="background:#1e293b;border:1px solid var(--bd2);color:#fff;font-size:11px;height:28px;padding:0 12px;border-radius:8px;">追加</button></div><div id="admTripList" style="background:var(--s2);border:1px solid var(--bd);border-radius:8px;max-height:90px;overflow-y:auto;padding:4px;font-size:10.5px;display:flex;flex-direction:column;gap:3px;margin-top:4px;"></div></div><div><label style="font-size:10px;font-weight:600;color:var(--mu);display:block;margin-bottom:4px;">制限（BAN）リスト</label><div id="admBanList" style="background:var(--s2);border:1px solid var(--bd);border-radius:8px;max-height:90px;overflow-y:auto;padding:4px;font-size:10.5px;display:flex;flex-direction:column;gap:3px;"></div></div></div></div>`;
+    accMount.innerHTML=`<div id="adminAccordion"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);padding-bottom:6px;"><span id="adminAccordionTitle" style="font-size:12px;font-weight:700;color:var(--tx);">${isOff?"ラウンジ管理":"ルーム管理"}</span></div><div id="admGeneralSettingsGroup" style="display:flex;flex-direction:column;gap:8px;width:100%;"><div style="display:flex;align-items:center;justify-content:flex-start;gap:20px;flex-wrap:wrap;row-gap:8px;"><label class="toggle-switch"><input type="checkbox" id="admStopJoin"><span class="toggle-slider"></span><span class="toggle-label">新規入室を制限</span></label>${isOff?`<label class="toggle-switch"><input type="checkbox" id="admStopLurk"><span class="toggle-slider"></span><span class="toggle-label" style="color:var(--accent-tx);">閲覧モードを禁止</span></label>`:''}</div></div><div style="display:flex;gap:6px;align-items:center;width:100%;"><button class="btn" id="admMembersToggleBtn" style="background:var(--s2);border:1px solid var(--bd2);color:var(--tx);font-size:11px;height:28px;flex:1;border-radius:8px;">メンバー管理</button></div><div id="admClearChatContainer" style="display:none;width:100%;"><button class="btn" id="admClearChatBtn" style="background:var(--ro-bg);border:1px solid var(--ro-bd);color:var(--ro-tx);font-size:11px;height:28px;width:100%;border-radius:8px;">履歴をすべて消去</button></div><div id="admDestroyRoomContainer" style="display:none;width:100%;"><button class="btn" id="admDestroyRoomBtn" style="background:var(--ro-bg);border:1px solid var(--ro-bd);color:var(--ro-tx);font-size:11px;height:28px;width:100%;border-radius:8px;">ルームを解散して消去</button></div><div id="admMembersDrawer" style="display:none;flex-direction:column;gap:8px;border-top:1px solid var(--bd);padding-top:8px;width:100%;"><div><label style="font-size:10px;font-weight:600;color:var(--mu);display:block;margin-bottom:4px;">事前承認ユーザーID（6文字）</label><div style="display:flex;gap:6px;"><input type="text" id="admTripInput" class="inp" placeholder="例: 7Xm2Qp" maxlength="12" autocomplete="off" style="height:28px;font-size:12px;width:140px;padding:2px 8px;"><button class="btn" id="admTripAddBtn" style="background:var(--btn-sec-bg);border:1px solid var(--bd2);color:var(--btn-sec-tx);font-size:11px;height:28px;padding:0 12px;border-radius:8px;">追加</button></div><div id="admTripList" style="background:var(--s2);border:1px solid var(--bd);border-radius:8px;max-height:90px;overflow-y:auto;padding:4px;font-size:10.5px;display:flex;flex-direction:column;gap:3px;margin-top:4px;"></div></div><div><label style="font-size:10px;font-weight:600;color:var(--mu);display:block;margin-bottom:4px;">制限（BAN）リスト</label><div id="admBanList" style="background:var(--s2);border:1px solid var(--bd);border-radius:8px;max-height:90px;overflow-y:auto;padding:4px;font-size:10.5px;display:flex;flex-direction:column;gap:3px;"></div></div></div></div>`;
     bindAdminUIListeners();
   }
 }
@@ -1346,14 +1505,15 @@ async function syncIncrementalDiff(){
 }
 function applyInstantPartnerName(newName){
   if(!newName||currentRoomMeta.targetUid===GLOBAL_ADMIN_UID)return;
-  currentRoomMeta.partnerName=newName;
+  const cleanName=sanitizeDisplayName(newName,currentRoomMeta.targetUid);
+  currentRoomMeta.partnerName=cleanName;
   const lt=$("logoTitle");
   if(lt){
-    const sub=currentRoomMeta.isNezuoDm?(checkIsGlobalAdmin()?`${newName}（DM）`:"サポート窓口"):`${newName}`;
+    const sub=currentRoomMeta.isNezuoDm?(checkIsGlobalAdmin()?`${cleanName}`:"👑 ねづお"):`${cleanName}`;
     lt.innerHTML=`NEZUO CHAT<span class="sub-room">${escapeHtml(sub)}</span>`;
   }
-  if(D.tli)D.tli.querySelectorAll(".mw.other-msg .sender-name").forEach(el=>{if(el.textContent!==newName)el.textContent=newName;});
-  if(currentRoomMeta.isDm){safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));if(db&&myUid&&currentRoomId)db.ref(`userDms/${myUid}/${currentRoomId}/partnerName`).set(newName).catch(()=>{});}
+  if(D.tli)D.tli.querySelectorAll(".mw.other-msg .sender-name").forEach(el=>{if(el.textContent!==cleanName)el.textContent=cleanName;});
+  if(currentRoomMeta.isDm){safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));if(db&&myUid&&currentRoomId)db.ref(`userDms/${myUid}/${currentRoomId}/partnerName`).set(cleanName).catch(()=>{});}
 }
 function handleScreenGeometryChange(){clampFloatingPlayerInScreen();if(zoomState.scale>1)clampZoomPositions();if(isJoined&&autoFollow&&!document.hidden)snapToBottom(true);updateJumpBtns();}
 if(typeof window!=='undefined'){
@@ -1364,9 +1524,10 @@ if(typeof window!=='undefined'){
 function syncTabFromLocalStorage(){
   if(isExecutingExit||isExecutingAutoExit||isEnteringRoom)return;
   const lsFs=safeLS.get("nz_font_size")||"medium";if(lsFs!==curFontSize)setGlobalFontSize(lsFs);
+  const lsTheme=safeLS.get("nz_theme")==="dark"?"dark":"simple";if(lsTheme!==curTheme)applyTheme(lsTheme);
   const lsDs=safeLS.get("nz_data_saver")==="true";if(lsDs!==isDataSaver)setDataSaverMode(lsDs);
-  const lsCol=safeLS.get("nz_color")||"#f1f5f9",lsName=safeLS.get("nz_ni")||"";
-  if(lsCol!==curColor||lsName!==myName)syncProfileValues();
+  const lsCol=safeLS.get("nz_color")||"auto",lsName=safeLS.get("nz_ni")||"";
+  if(lsCol!==curColor||lsName!==myName){curColor=lsCol;myName=lsName;refreshThemeElements();}
 }
 if(typeof document!=='undefined'){
   document.addEventListener("visibilitychange",()=>{
@@ -1397,10 +1558,10 @@ function updateUnreadBadge(){
   if(c>0){D.unreadBadge.textContent=c>99?"99+":c;D.unreadBadge.style.display="inline-flex";}
   else{D.unreadBadge.style.display="none";if(isJoined&&!document.hidden)document.title=originalDocumentTitle;}
 }
-function customConfirm(title,message,okText="OK",cancelText="キャンセル",isDanger=false){return new Promise(resolve=>{const mod=$("confirmMod"),t=$("confirmTitle"),msg=$("confirmMessage"),ok=$("confirmOkBtn"),ca=$("confirmCancelBtn");if(!mod){resolve(window.confirm(message));return;}t.textContent=title;msg.textContent=message;ok.textContent=okText;ca.textContent=cancelText;ok.style.background=isDanger?"var(--ro)":"#0284c7";mod.classList.add("show");const cl=res=>{mod.classList.remove("show");ok.removeEventListener("click",onOk);ca.removeEventListener("click",onCa);resolve(res);};function onOk(e){e.preventDefault();cl(true);}function onCa(e){e.preventDefault();cl(false);}ok.addEventListener("click",onOk);ca.addEventListener("click",onCa);});}
+function customConfirm(title,message,okText="OK",cancelText="キャンセル",isDanger=false){return new Promise(resolve=>{const mod=$("confirmMod"),t=$("confirmTitle"),msg=$("confirmMessage"),ok=$("confirmOkBtn"),ca=$("confirmCancelBtn");if(!mod){resolve(window.confirm(message));return;}t.textContent=title;msg.textContent=message;ok.textContent=okText;ca.textContent=cancelText;ok.style.background=isDanger?"#e11d48":"#0284c7";mod.classList.add("show");const cl=res=>{mod.classList.remove("show");ok.removeEventListener("click",onOk);ca.removeEventListener("click",onCa);resolve(res);};function onOk(e){e.preventDefault();cl(true);}function onCa(e){e.preventDefault();cl(false);}ok.addEventListener("click",onOk);ca.addEventListener("click",onCa);});}
 function customAlert(title,message){return new Promise(resolve=>{const mod=$("alertMod"),t=$("alertTitle"),msg=$("alertMessage"),ok=$("alertOkBtn");if(!mod){showToast(message,3500);resolve();return;}t.textContent=title||"お知らせ";msg.textContent=message||"";mod.classList.add("show");function onOk(e){e.preventDefault();mod.classList.remove("show");ok.removeEventListener("click",onOk);resolve();}ok.addEventListener("click",onOk);});}
 
-const updateModalColorPreview=color=>{if(D.clrPrev){D.clrPrev.style.color=color;const cn=checkIsGlobalAdmin()?"サポート窓口":(myName||"").trim();D.clrPrev.textContent=cn?`${cn} ${myTrip||""}`.trim():(myTrip||"プレビュー");}};
+const updateModalColorPreview=color=>{if(D.clrPrev){D.clrPrev.style.color=resolveUserColor(color);const cn=checkIsGlobalAdmin()?"👑 ねづお":(myName||"").trim();D.clrPrev.textContent=cn?`${cn} ${myTrip||""}`.trim():(myTrip||"プレビュー");}};
 function clampZoomPositions(){if(!D.imgViewSrc||!D.zoomViewport)return;const vpW=D.zoomViewport.clientWidth||window.innerWidth,vpH=D.zoomViewport.clientHeight||window.innerHeight,natW=D.imgViewSrc.naturalWidth||vpW,natH=D.imgViewSrc.naturalHeight||vpH,ia=natW/natH,va=vpW/vpH;let rW,rH;if(ia>va){rW=vpW;rH=vpW/ia;}else{rH=vpH;rW=vpH*ia;}const maxX=Math.max(0,(rW*zoomState.scale-vpW)/2),maxY=Math.max(0,(rH*zoomState.scale-vpH)/2);if(zoomState.scale<=1){zoomState.posX=0;zoomState.posY=0;}else{zoomState.posX=Math.min(maxX,Math.max(-maxX,zoomState.posX));zoomState.posY=Math.min(maxY,Math.max(-maxY,zoomState.posY));}}
 function updateZoomTransform(animate=false){if(!D.imgViewSrc)return;D.imgViewSrc.style.transition=animate?"transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)":"none";D.imgViewSrc.style.transform=`translate(${zoomState.posX}px, ${zoomState.posY}px) scale(${zoomState.scale})`;}
 function resetZoom(animate=true){zoomState.scale=1;zoomState.posX=0;zoomState.posY=0;zoomState.isDragging=false;zoomState.isPinching=false;zoomState.initialDist=0;zoomState.hasMoved=false;zoomState.isSwipingClose=false;updateZoomTransform(animate);}
@@ -1410,23 +1571,23 @@ const syncInpClearBtn=(inp,btn)=>{if(inp&&btn)btn.classList.toggle("show",inp.va
 
 const validateLobbyInputs=()=>{
   const isGlobalAdmin=checkIsGlobalAdmin(),nameInput=$("lobbyName");
-  if(isGlobalAdmin&&nameInput){nameInput.value="サポート窓口";nameInput.disabled=true;nameInput.style.color="#38bdf8";myName="サポート窓口";safeLS.set("nz_ni","サポート窓口");}
+  if(isGlobalAdmin&&nameInput){nameInput.value="👑 ねづお";nameInput.disabled=true;nameInput.style.color="var(--admin-tx)";myName="ねづお";safeLS.set("nz_ni","ねづお");}
   const name=nameInput?nameInput.value.trim():"",roomName=$("lobbyRoomName")?$("lobbyRoomName").value.trim():"",roomPass=$("lobbyRoomPass")?$("lobbyRoomPass").value.trim():"",nameWarn=$("nameWarning"),roomWarn=$("roomInputWarning"),isReserved=!isGlobalAdmin&&isReservedAdminName(name);
   syncInpClearBtn($("lobbyName"),$("clrLobbyName"));syncInpClearBtn($("lobbyRoomName"),$("clrRoomName"));syncInpClearBtn($("lobbyRoomPass"),$("clrRoomPass"));syncInpClearBtn($("dmTargetTripInput"),$("clrDmTrip"));
   if(nameWarn){if(isReserved){nameWarn.innerHTML="この表示名は管理者専用のため使用できません";nameWarn.style.display="block";}else{nameWarn.innerHTML="表示名を入力してください（1文字以上）";nameWarn.style.display=!name?"block":"none";}}
   if(roomWarn)roomWarn.style.display=(!roomName||!roomPass)?"block":"none";
   const isNameValid=(!isReserved&&name.length>0),isGroupRoomValid=(isNameValid&&roomName.length>0&&roomPass.length>0),btnOfficial=$("btnJoinOfficial"),btnJoin=$("btnJoin"),dmTripInp=$("dmTargetTripInput"),btnStartDm=$("btnStartDm"),inlineInput=$("lurkInlineNameInput"),upgradeBtn=$("btnUpgradeToJoin");
-  if(btnOfficial){btnOfficial.disabled=!isNameValid;btnOfficial.classList.toggle("ready",isNameValid);btnOfficial.textContent=isReserved?"使用不可の表示名":(!isNameValid?"参加（要表示名）":"参加する");}
-  if(btnJoin){btnJoin.disabled=!isGroupRoomValid;btnJoin.classList.toggle("ready",isGroupRoomValid);btnJoin.textContent=isReserved?"使用できない表示名です":(!isGroupRoomValid?"表示名・部屋名・パスワードを入力":"入室 / ルーム作成");}
-  if(dmTripInp&&btnStartDm){const tVal=extractTripCode(dmTripInp.value),isTripValid=tVal.length===6&&(!myTrip||tVal!==myTrip.replace("◆",""));btnStartDm.disabled=!(isNameValid&&isTripValid);btnStartDm.style.background=(isNameValid&&isTripValid)?"#0284c7":"#1e293b";btnStartDm.style.borderColor=(isNameValid&&isTripValid)?"#38bdf8":"rgba(255,255,255,0.08)";btnStartDm.textContent=!isNameValid?"要表示名":"開通";}
+  if(btnOfficial){btnOfficial.disabled=!isNameValid;btnOfficial.classList.toggle("ready",isNameValid);const txt=isReserved?"使用不可の表示名":(!isNameValid?"参加（要表示名）":"参加する");if(btnOfficial.textContent!==txt)btnOfficial.textContent=txt;}
+  if(btnJoin){btnJoin.disabled=!isGroupRoomValid;btnJoin.classList.toggle("ready",isGroupRoomValid);const txt=isReserved?"使用できない表示名です":(!isGroupRoomValid?"表示名・部屋名・パスワードを入力":"入室 / ルーム作成");if(btnJoin.textContent!==txt)btnJoin.textContent=txt;}
+  if(dmTripInp&&btnStartDm){const tVal=extractTripCode(dmTripInp.value),isTripValid=tVal.length===6&&(!myTrip||tVal!==myTrip.replace("◆",""));btnStartDm.disabled=!(isNameValid&&isTripValid);btnStartDm.style.background=(isNameValid&&isTripValid)?"#0284c7":"var(--btn-sec-bg)";btnStartDm.style.color=(isNameValid&&isTripValid)?"#fff":"var(--btn-sec-tx)";btnStartDm.textContent=!isNameValid?"要表示名":"開通";}
   if(inlineInput&&upgradeBtn){const iv=inlineInput.value.trim(),ni=normalizeNameForCompare(iv),ir=!isGlobalAdmin&&isReservedAdminName(iv),dup=Object.values(currentPresenceMap).some(u=>u&&u.id!==myUid&&normalizeNameForCompare(u.n)===ni);if(!iv){upgradeBtn.disabled=true;upgradeBtn.textContent="参加する";}else if(ir){upgradeBtn.disabled=true;upgradeBtn.textContent="使用不可";}else if(dup){upgradeBtn.disabled=true;upgradeBtn.textContent="使用中";}else{upgradeBtn.disabled=false;upgradeBtn.textContent="参加する";}}
 };
 const syncProfileValues=async()=>{
-  const isGlobalAdmin=checkIsGlobalAdmin();let nameVal=safeLS.get("nz_ni")||"",colorVal=safeLS.get("nz_color")||"#f1f5f9";
-  if(isGlobalAdmin){nameVal="サポート窓口";if($("lobbyName")){$("lobbyName").value="サポート窓口";$("lobbyName").disabled=true;}}else if($("lobbyName")){$("lobbyName").value=nameVal;$("lobbyName").disabled=false;}
+  const isGlobalAdmin=checkIsGlobalAdmin();let nameVal=safeLS.get("nz_ni")||"",colorVal=safeLS.get("nz_color")||"auto";
+  if(isGlobalAdmin){nameVal="ねづお";if($("lobbyName")){$("lobbyName").value="👑 ねづお";$("lobbyName").disabled=true;}}else if($("lobbyName")){$("lobbyName").value=nameVal;$("lobbyName").disabled=false;}
   myName=nameVal;curColor=colorVal;tmpColor=curColor;setGlobalColor(curColor);
   const tc=$("lobbyTripContainer"),tp=$("lobbyTripPrev");
-  if(myTrip){if(tc)tc.style.display="flex";if(tp){const cn=isGlobalAdmin?"サポート窓口":(myName||"").trim();tp.style.color="var(--usr-color)";tp.textContent=cn?`マイID：${myTrip}（${cn}）`:`マイID：${myTrip}`;}}
+  if(myTrip){if(tc)tc.style.display="flex";if(tp){const cn=isGlobalAdmin?"👑 ねづお":(myName||"").trim();tp.style.color="var(--usr-color)";tp.textContent=cn?`マイID：${myTrip}（${cn}）`:`マイID：${myTrip}`;}}
   validateLobbyInputs();
 };
 let dmTrayRef=null,dmTrayUid="",cachedDmMap={},lastDmTraySig="";
@@ -1444,30 +1605,30 @@ function renderDmTray(dmsData){
   entries.sort((a,b)=>(b[1].lastTs||0)-(a[1].lastTs||0));
   const sigParts=[isGlobalAdmin?"GA":"U"];
   if(!isGlobalAdmin){const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null;sigParts.push(`N:${getDmUnreadCount(nd)}:${nd&&nd.lastTs||0}`);}
-  entries.forEach(([dmRoomId,item])=>{const live=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])||"",dn=(item.targetUid===GLOBAL_ADMIN_UID)?"サポート窓口":(live||item.partnerName||item.partnerTrip||"ユーザー");sigParts.push(`${dmRoomId}:${dn}:${getDmUnreadCount(item)}:${item.lastTs||0}`);});
+  entries.forEach(([dmRoomId,item])=>{const live=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])||"",dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":sanitizeDisplayName(live||item.partnerName||item.partnerTrip,item.targetUid);sigParts.push(`${dmRoomId}:${dn}:${getDmUnreadCount(item)}:${item.lastTs||0}`);});
   const sig=sigParts.join("|");if(sig===lastDmTraySig)return;lastDmTraySig=sig;
   const prevScrollTop=container.scrollTop,frag=document.createDocumentFragment();
   if(!isGlobalAdmin){
-    const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null,nu=getDmUnreadCount(nd),nt=nd&&nd.lastTs?formatDmShortTime(nd.lastTs):"お問い合わせ・ご要望",ar=document.createElement("div");
+    const nk=`dm_${myUid}`,nd=(dmsData&&dmsData[nk])||null,nu=getDmUnreadCount(nd),nt=nd&&nd.lastTs?formatDmShortTime(nd.lastTs):"気軽にメッセージを送れます",ar=document.createElement("div");
     ar.className="dm-tray-item"+(nu>0?" has-unread":"");
-    ar.innerHTML=`<div class="dm-tray-left"><div class="dm-tray-title-row"><span class="dm-tray-name" style="color:#38bdf8;">サポート窓口</span>${nu>0?`<span class="dm-tray-badge">${nu>99?"99+":nu}</span>`:""}</div><span class="dm-tray-time">${escapeHtml(nt)}</span></div><div class="dm-tray-actions"><button class="btn dm-tray-btn" style="background:#0284c7;border-color:#38bdf8;color:#fff;">開く</button></div>`;
-    ar.addEventListener("click",()=>{const inp=($("lobbyName")?$("lobbyName").value.trim():"")||myName;if(!inp){showToast("表示名を入力してください");if($("lobbyName"))$("lobbyName").focus();return;}joinRoom({roomId:nk,isDm:true,isNezuoDm:true,partnerName:"サポート窓口",targetUid:GLOBAL_ADMIN_UID,isLurk:false});});
+    ar.innerHTML=`<div class="dm-tray-left"><div class="dm-tray-title-row"><span class="dm-tray-name" style="color:var(--admin-tx);">👑 ねづお</span>${nu>0?`<span class="dm-tray-badge">${nu>99?"99+":nu}</span>`:""}</div><span class="dm-tray-time">${escapeHtml(nt)}</span></div><div class="dm-tray-actions"><button class="btn dm-tray-btn" style="background:#0284c7;border-color:#0284c7;color:#fff;">開く</button></div>`;
+    ar.addEventListener("click",()=>{const inp=($("lobbyName")?$("lobbyName").value.trim():"")||myName;if(!inp){showToast("表示名を入力してください");if($("lobbyName"))$("lobbyName").focus();return;}joinRoom({roomId:nk,isDm:true,isNezuoDm:true,partnerName:"👑 ねづお",targetUid:GLOBAL_ADMIN_UID,isLurk:false});});
     frag.appendChild(ar);
   }
   if(isGlobalAdmin&&entries.length===0){const em=document.createElement("div");em.style.cssText="font-size:11px;color:var(--mu);text-align:center;padding:10px;";em.textContent="受信中のDMはありません";frag.appendChild(em);}
   entries.forEach(([dmRoomId,item])=>{
     const uc=getDmUnreadCount(item),row=document.createElement("div");row.className="dm-tray-item"+(uc>0?" has-unread":"");
-    const livePartnerName=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])?dmUserNamesCache[item.targetUid]:"",dn=(item.targetUid===GLOBAL_ADMIN_UID)?"サポート窓口":(livePartnerName||item.partnerName||item.partnerTrip||"ユーザー");
+    const livePartnerName=(item.targetUid&&item.targetUid!==GLOBAL_ADMIN_UID&&dmUserNamesCache[item.targetUid])?dmUserNamesCache[item.targetUid]:"",dn=(item.targetUid===GLOBAL_ADMIN_UID)?"👑 ねづお":sanitizeDisplayName(livePartnerName||item.partnerName||item.partnerTrip,item.targetUid);
     const ts=(item.partnerTrip&&dn!==item.partnerTrip&&item.targetUid!==GLOBAL_ADMIN_UID)?item.partnerTrip:"",tm=formatDmShortTime(item.lastTs),bh=uc>0?`<span class="dm-tray-badge">${uc>99?"99+":uc}</span>`:"";
-    row.innerHTML=`<div class="dm-tray-left"><div class="dm-tray-title-row"><span class="dm-tray-name">${escapeHtml(dn)}</span>${ts?`<span class="dm-tray-trip">${escapeHtml(ts)}</span>`:""}${bh}</div>${tm?`<span class="dm-tray-time">${escapeHtml(tm)}</span>`:""}</div><div class="dm-tray-actions"><button class="btn dm-tray-btn btn-open-dm" style="background:#0284c7;border-color:#38bdf8;color:#fff;">開く</button><button class="btn dm-tray-btn btn-del-dm" style="background:rgba(244,63,94,0.12);border-color:rgba(244,63,94,0.3);color:#fda4af;" title="削除">✕</button></div>`;
+    row.innerHTML=`<div class="dm-tray-left"><div class="dm-tray-title-row"><span class="dm-tray-name">${escapeHtml(dn)}</span>${ts?`<span class="dm-tray-trip">${escapeHtml(ts)}</span>`:""}${bh}</div>${tm?`<span class="dm-tray-time">${escapeHtml(tm)}</span>`:""}</div><div class="dm-tray-actions"><button class="btn dm-tray-btn btn-open-dm" style="background:#0284c7;border-color:#0284c7;color:#fff;">開く</button><button class="btn dm-tray-btn btn-del-dm" style="background:var(--ro-bg);border-color:var(--ro-bd);color:var(--ro-tx);" title="削除">✕</button></div>`;
     const openDm=()=>{const inp=($("lobbyName")?$("lobbyName").value.trim():"")||myName;if(!inp&&!isGlobalAdmin){showToast("表示名を入力してください");if($("lobbyName"))$("lobbyName").focus();return;}joinRoom({roomId:dmRoomId,isDm:true,isNezuoDm:dmRoomId.startsWith("dm_")&&!isTripPairDmId(dmRoomId),partnerTrip:item.partnerTrip||"",partnerName:dn,targetUid:item.targetUid||"",isLurk:false});};
     row.addEventListener("click",openDm);row.querySelector(".btn-open-dm").addEventListener("click",e=>{e.stopPropagation();openDm();});
-    row.querySelector(".btn-del-dm").addEventListener("click",e=>{e.stopPropagation();customConfirm("DM削除",`「${dn}」とのDMを削除しますか？\n相手の画面からも履歴が完全に消去されます。`,"削除する","キャンセル",true).then(async ok=>{if(!ok||!db)return;try{const u={};u[`chat/${dmRoomId}`]=null;u[`presence/${dmRoomId}`]=null;u[`userDms/${myUid}/${dmRoomId}`]=null;if(item.targetUid)u[`userDms/${item.targetUid}/${dmRoomId}`]=null;await db.ref().update(u);showToast("DMを削除しました");}catch(err){showToast("削除に失敗しました");}});});
+    row.querySelector(".btn-del-dm").addEventListener("click",e=>{e.stopPropagation();customConfirm("DM削除",`「${dn}」とのDMを削除しますか？\n相手の画面からも履歴が完全に消去されます。`,"削除する","キャンセル",true).then(async ok=>{if(!ok||!db)return;try{const u={};u[`chat/${dmRoomId}`]=null;u[`userDms/${myUid}/${dmRoomId}`]=null;if(item.targetUid)u[`userDms/${item.targetUid}/${dmRoomId}`]=null;await db.ref().update(u);showToast("DMを削除しました");}catch(err){showToast("削除に失敗しました");}});});
     frag.appendChild(row);
   });
   container.innerHTML="";container.appendChild(frag);container.scrollTop=prevScrollTop;
 }
-function buildPicker(container,selectedColor,btnClass,onSelect){if(!container)return;container.innerHTML="";COLORS.forEach(c=>{const btn=document.createElement("button");btn.className=btnClass;btn.style.backgroundColor=c.v;btn.dataset.color=c.v;btn.title=c.n;if(c.v===selectedColor)btn.classList.add("sel");btn.addEventListener("click",e=>{e.preventDefault();onSelect(c.v);});container.appendChild(btn);});}
+function buildPicker(container,selectedColor,btnClass,onSelect){if(!container)return;container.innerHTML="";COLORS.forEach(c=>{const btn=document.createElement("button");btn.className=btnClass;btn.style.backgroundColor=resolveUserColor(c.v);btn.dataset.color=c.v;btn.title=c.n;if(c.v===selectedColor)btn.classList.add("sel");btn.addEventListener("click",e=>{e.preventDefault();onSelect(c.v);});container.appendChild(btn);});}
 function switchScreen(state,rawRoomId=""){
   const logoTitle=$("logoTitle")||document.querySelector(".logo"),lobbyScr=$("lobbyScreen"),chatScr=$("chatScreen"),ibEl=$("ib"),lurkBar=$("lurkPromptBar");
   if($("adminAccordion"))$("adminAccordion").style.display="none";if($("admMembersDrawer"))$("admMembersDrawer").style.display="none";
@@ -1479,10 +1640,10 @@ function switchScreen(state,rawRoomId=""){
     if($("inviteBtn"))$("inviteBtn").style.display=(rawRoomId==="official"||currentRoomMeta.isDm)?"none":"inline-flex";
     if(currentRoomMeta.isDm){if($("pl"))$("pl").style.display="none";if($("pcnt"))$("pcnt").style.display="none";}
     let subText=rawRoomId;
-    if(currentRoomMeta.isDm){subText=currentRoomMeta.isNezuoDm?(checkIsGlobalAdmin()?`${currentRoomMeta.partnerName||currentRoomMeta.partnerTrip||'ユーザー'}`:"サポート窓口"):`${currentRoomMeta.partnerName||currentRoomMeta.partnerTrip}`;}
+    if(currentRoomMeta.isDm){subText=currentRoomMeta.isNezuoDm?(checkIsGlobalAdmin()?`${sanitizeDisplayName(currentRoomMeta.partnerName,currentRoomMeta.targetUid)}`:"👑 ねづお"):`${sanitizeDisplayName(currentRoomMeta.partnerName||currentRoomMeta.partnerTrip,currentRoomMeta.targetUid)}`;}
     else if(rawRoomId==="official")subText="パブリックラウンジ";
     if(isLurking){
-      if(logoTitle)logoTitle.innerHTML=`NEZUO CHAT<span class="sub-room" style="color:#38bdf8!important;border-color:rgba(56,189,248,0.35);">${escapeHtml(subText)} · 閲覧</span>`;
+      if(logoTitle)logoTitle.innerHTML=`NEZUO CHAT<span class="sub-room" style="color:var(--accent-tx)!important;border-color:rgba(2,132,199,0.35);">${escapeHtml(subText)} · 閲覧</span>`;
       if(ibEl)ibEl.style.display="none";if(lurkBar){lurkBar.style.display="flex";if($("lurkInlineNameInput")){$("lurkInlineNameInput").value=myName||safeLS.get("nz_ni")||"";validateLobbyInputs();}}
     }else{if(logoTitle)logoTitle.innerHTML=`NEZUO CHAT<span class="sub-room">${escapeHtml(subText)}</span>`;if(ibEl)ibEl.style.display="flex";if(lurkBar)lurkBar.style.display="none";}
     syncCallControlUI();injectAdminUIIfNeeded();
@@ -1491,18 +1652,41 @@ function switchScreen(state,rawRoomId=""){
     hideRoomHeaderElements();if(ibEl)ibEl.style.display="flex";injectAdminUIIfNeeded();if(logoTitle)logoTitle.textContent="NEZUO CHAT";
   }
 }
-const closePlayer=()=>{if(!D.fixedPlayer||!D.playerContent)return;const ifr=D.playerContent.querySelector("iframe");if(ifr)ifr.src="";const ae=D.playerContent.querySelector("audio");if(ae){ae.pause();ae.src="";}D.fixedPlayer.style.display="none";D.playerContent.innerHTML="";};
-function clampFloatingPlayerInScreen(){if(!D.fixedPlayer||D.fixedPlayer.style.display==="none")return;const pW=D.fixedPlayer.offsetWidth||220,pH=D.fixedPlayer.offsetHeight||150,mL=Math.max(0,window.innerWidth-pW),mT=Math.max(0,window.innerHeight-pH);D.fixedPlayer.style.left=Math.min(Math.max(0,parseInt(D.fixedPlayer.style.left||"0",10)),mL)+"px";D.fixedPlayer.style.top=Math.min(Math.max(0,parseInt(D.fixedPlayer.style.top||"0",10)),mT)+"px";}
-function openFloatingPlayer(url,type){
-  if(!D.fixedPlayer||!D.playerContent)return;D.fixedPlayer.style.display="flex";const titleEl=$("playerTitle");D.playerContent.innerHTML="";
-  const isLand=(window.innerWidth>window.innerHeight&&window.innerHeight<=500),pw=Math.min(isLand?220:360,window.innerWidth-16);
-  D.fixedPlayer.style.width=pw+"px";D.fixedPlayer.style.top="0px";D.fixedPlayer.style.left=Math.max(0,window.innerWidth-pw)+"px";D.fixedPlayer.style.right="auto";
-  if(type==="audio"){titleEl.textContent="オーディオ";D.playerContent.style.height="auto";D.playerContent.innerHTML=`<div style="padding:10px;width:100%;"><audio id="audioElement" controls style="width:100%;height:36px;"></audio></div>`;const ae=$("audioElement");if(ae){ae.src=url;ae.play().catch(()=>{});}}
-  else{D.playerContent.style.height="auto";const vid=getYoutubeId(url);if(type==="youtube-live"||type==="yt-shorts"||type==="youtube"){titleEl.textContent=type==="youtube-live"?"YouTube Live":(type==="yt-shorts"?"YouTube Shorts":"YouTube");D.playerContent.innerHTML=`<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&playsinline=1&rel=0&enablejsapi=1" loading="eager" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;}else if(type==="niconico"){titleEl.textContent="ニコニコ動画";D.playerContent.innerHTML=`<iframe src="https://embed.nicovideo.jp/watch/${getNicoId(url)}?jsapi=0&autoplay=1" loading="eager" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;}}
+const closePlayer=()=>{
+  if(!D.fixedPlayer||!D.playerContent)return;
+  const ifr=D.playerContent.querySelector("iframe");if(ifr)ifr.src="about:blank";
+  const ae=D.playerContent.querySelector("audio");if(ae){try{ae.pause();ae.removeAttribute("src");ae.load();}catch(e){}}
+  isPlayerMinimized=false;D.playerContent.classList.remove("is-audio","is-minimized");
+  if($("playerMinBtn"))$("playerMinBtn").textContent="_";
+  D.fixedPlayer.style.display="none";D.playerContent.innerHTML="";
+};
+function clampFloatingPlayerInScreen(){if(!D.fixedPlayer||D.fixedPlayer.style.display==="none")return;const pW=D.fixedPlayer.offsetWidth||220,pH=D.fixedPlayer.offsetHeight||60,minT=(window.innerHeight<=500)?36:48,mL=Math.max(4,window.innerWidth-pW-4),mT=Math.max(minT,window.innerHeight-pH-4);D.fixedPlayer.style.left=Math.min(Math.max(4,parseInt(D.fixedPlayer.style.left||"8",10)),mL)+"px";D.fixedPlayer.style.top=Math.min(Math.max(minT,parseInt(D.fixedPlayer.style.top||String(minT),10)),mT)+"px";}
+function openFloatingPlayer(url,type,titleId=""){
+  if(!D.fixedPlayer||!D.playerContent)return;
+  closePlayer();D.fixedPlayer.style.display="flex";
+  const titleEl=$("playerTitle"),extLink=$("playerExtLink"),fetchedTitle=titleId&&document.getElementById(titleId)?document.getElementById(titleId).textContent:"";
+  if(extLink)extLink.href=url;
+  const isLand=(window.innerWidth>window.innerHeight&&window.innerHeight<=500),pw=Math.min(isLand?220:320,window.innerWidth-16);
+  D.fixedPlayer.style.width=pw+"px";D.fixedPlayer.style.top=(isLand?38:54)+"px";D.fixedPlayer.style.left=Math.max(8,window.innerWidth-pw-8)+"px";D.fixedPlayer.style.right="auto";
+  if(type==="audio"){
+    const fn=getAudioFileName(url);titleEl.textContent=fn;D.playerContent.classList.add("is-audio");
+    D.playerContent.innerHTML=`<div style="padding:10px;width:100%;display:flex;flex-direction:column;gap:6px;"><audio id="audioElement" controls preload="metadata"></audio><div id="audioErrMsg" style="display:none;font-size:11px;color:var(--ro-tx);">この音声は直接再生できません。<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:var(--link-tx);text-decoration:underline;">外部サイトで開く</a></div></div>`;
+    const ae=$("audioElement");if(ae){ae.onerror=()=>{if($("audioErrMsg"))$("audioErrMsg").style.display="block";};ae.src=url;ae.play().catch(()=>{});}
+  }else{
+    D.playerContent.classList.remove("is-audio");
+    const yt=parseYoutubeUrl(url),nicoId=getNicoId(url);
+    if(yt.id){
+      titleEl.textContent=(fetchedTitle&&!fetchedTitle.startsWith("http"))?fetchedTitle:(type==="youtube-live"?"YouTube Live":(type==="yt-shorts"?"YouTube Shorts":"YouTube"));
+      const stParam=yt.start>0?`&start=${yt.start}`:"";
+      D.playerContent.innerHTML=`<iframe src="https://www.youtube.com/embed/${yt.id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1${stParam}" referrerpolicy="strict-origin-when-cross-origin" loading="eager" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+    }else if(nicoId){
+      titleEl.textContent=(fetchedTitle&&!fetchedTitle.startsWith("http"))?fetchedTitle:"ニコニコ動画";
+      D.playerContent.innerHTML=`<iframe src="https://embed.nicovideo.jp/watch/${nicoId}?jsapi=0&autoplay=1" referrerpolicy="strict-origin-when-cross-origin" loading="eager" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    }
+  }
   clampFloatingPlayerInScreen();
 }
-function getYoutubeId(url){const m=url?url.match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/|live\/)([^#\&\?]*).*/):null;return(m&&m[2].length===11)?m[2]:"";}
-function getNicoId(url){const m=url?url.match(/(sm\d+|so\d+|nm\d+|1\d+)/):null;return m?m[0]:"";}
+
 function handlePresenceUpdate(rawList){
   if(!isJoined||currentRoomMeta.isDm){hideRoomHeaderElements();return;}
   rawPresenceMap=rawList||{};const now=getTrueTime(),members={};
@@ -1517,17 +1701,17 @@ function renderPresence(serverListMap){
   if($("pcnt")&&$("pcntNum")){$("pcntNum").textContent=String(sorted.length);$("pcnt").style.display=sorted.length>0?"inline-flex":"none";}
   const targetIds=new Set(sorted.map(m=>m.id));Array.from(D.pl.children).forEach(ch=>{if(ch.dataset.uid&&!targetIds.has(ch.dataset.uid))ch.remove();});
   sorted.forEach(m=>{
-    const cb=m.callMode==="speaker"?(m.isMuted?" (ミュート)":" (通話中)"):(m.callMode==="listener"?" (聴取中)":""),isA=(m.id===GLOBAL_ADMIN_UID),mn=isA?"サポート窓口":m.n,txt=(m.p?`${mn} ${m.p}`:mn)+cb,clr=isA?"#38bdf8":(m.c||"#f1f5f9");
+    const cb=m.callMode==="speaker"?(m.isMuted?" (ミュート)":" (通話中)"):(m.callMode==="listener"?" (聴取中)":""),isA=(m.id===GLOBAL_ADMIN_UID),mn=sanitizeDisplayName(m.n,m.id),txt=(m.p?`${mn} ${m.p}`:mn)+cb,rawCol=m.c||"auto",clr=isA?"var(--admin-tx)":resolveUserColor(rawCol);
     let chip=D.pl.querySelector(`[data-uid="${m.id}"]`);
-    if(chip){if(chip.textContent!==txt)chip.textContent=txt;if(chip.style.color!==clr){chip.style.color=clr;chip.style.borderColor=clr;}}
-    else{chip=document.createElement("span");chip.className="chip";chip.dataset.uid=m.id;chip.style.color=clr;chip.style.borderColor=clr;chip.textContent=txt;if(hasCurrentRoomAdminPower()&&m.id!==myUid){chip.title="入室を制限";chip.style.cursor="pointer";chip.addEventListener("click",()=>{customConfirm("入室制限（BAN）",`「${m.n}」をこのルームから追放しますか？`,"追放する","キャンセル",true).then(ok=>{if(ok)banUser(m.id,m.n,m.p||"");});});}D.pl.appendChild(chip);}
+    if(chip){if(chip.textContent!==txt)chip.textContent=txt;chip.dataset.rawColor=rawCol;chip.dataset.isAdmin=isA?"1":"0";if(chip.style.color!==clr){chip.style.color=clr;chip.style.borderColor=clr;}}
+    else{chip=document.createElement("span");chip.className="chip";chip.dataset.uid=m.id;chip.dataset.rawColor=rawCol;chip.dataset.isAdmin=isA?"1":"0";chip.style.color=clr;chip.style.borderColor=clr;chip.textContent=txt;if(hasCurrentRoomAdminPower()&&m.id!==myUid){chip.title="入室を制限";chip.style.cursor="pointer";chip.addEventListener("click",()=>{customConfirm("入室制限（BAN）",`「${mn}」をこのルームから追放しますか？`,"追放する","キャンセル",true).then(ok=>{if(ok)banUser(m.id,mn,m.p||"");});});}D.pl.appendChild(chip);}
   });
   updateJumpBtns();
 }
 const banUser=function(targetUid,targetName,targetTrip){if(!db||!hasCurrentRoomAdminPower()||!currentRoomId||!targetUid||currentRoomMeta.isDm)return;const ts=getTrueTime(),cleanTs=Math.floor(ts/1000)*1000;db.ref(`banlist/${currentRoomId}/${targetUid}`).set({n:targetName,p:targetTrip,uid:targetUid,t:firebase.database.ServerValue.TIMESTAMP}).then(async()=>{const encD=await encodeMsgPayload("システム",`${targetName} ${targetTrip}`.trim()+" が管理者により追放されました");await db.ref(`chat/${currentRoomId}/sys_ban_${targetUid}_${cleanTs}`).set({u:"system",c:"#f43f5e",d:encD,t:cleanTs,sys:true}).catch(()=>{});db.ref(`presence/${currentRoomId}/${targetUid}`).remove().catch(()=>{});});};
 const unbanUser=function(targetUid){if(!db||!hasCurrentRoomAdminPower()||!currentRoomId||currentRoomMeta.isDm)return;db.ref(`banlist/${currentRoomId}/${targetUid}`).remove().catch(()=>{});};
 let presenceRef=null,settingsRef=null,banListRef=null,directChatQuery=null,currentDmEntryRef=null,partnerNameRef=null;
-async function syncServerOffset(){if(!db)return;try{const s=await withTimeout(db.ref(".info/serverTimeOffset").once("value"),2500,null);if(s){serverTimeOffset=s.val()||0;isOffsetLoaded=true;}}catch(e){}}
+async function syncServerOffset(){if(!db)return;try{const s=await withTimeout(db.ref(".info/serverTimeOffset").once("value"),2500,null);if(s){serverTimeOffset=s.val()||0;isOffsetLoaded=true;safeLS.set("nz_last_server_offset",String(serverTimeOffset));}}catch(e){}}
 
 async function loadInitialRoomData(initialPresVal=null){
   if(!db||!isJoined||!currentRoomId)return;const roomId=currentRoomId,incomingQueue=[];let isInitialRenderDone=false;
@@ -1560,6 +1744,7 @@ async function loadInitialRoomData(initialPresVal=null){
       if(D.tli)D.tli.appendChild(fragment);pruneOldMessages();updateLoadMoreBtnUI();
       if(currentRoomMeta.isDm&&latestPartnerName&&!currentRoomMeta.partnerName)applyInstantPartnerName(latestPartnerName);
       autoFollow=true;snapToBottom(true);if(currentRoomMeta.isDm)markDmMessagesAsRead(loadedOtherIds);
+      if(hasMoreHistory&&!isLurking)setTimeout(()=>{if(isJoined&&currentRoomId===roomId)trimRoomMessagesIfNeeded(roomId);},1200);
     }
   }catch(e){console.error("initial load error:",e);}
   finally{
@@ -1599,9 +1784,10 @@ async function loadMoreHistory(){
   }catch(e){}finally{isLoadingMore=false;updateLoadMoreBtnUI();updateJumpBtns();}
 }
 
-function renderApprovedTripsList(trips){const el=$("admTripList");if(!el)return;el.innerHTML="";const entries=Object.entries(trips||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:10px;padding:2px;">登録なし</span>`;return;}entries.forEach(([uid,trip])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:4px 8px;border-radius:6px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;";info.textContent=trip;const rmBtn=document.createElement("button");rmBtn.className="btn";rmBtn.style.cssText="background:#334155;color:#fff;font-size:9.5px;height:22px;padding:0 8px;border-radius:6px;";rmBtn.textContent="削除";rmBtn.addEventListener("click",()=>removeApprovedTrip(uid));row.appendChild(info);row.appendChild(rmBtn);el.appendChild(row);});}
+function renderApprovedTripsList(trips){const el=$("admTripList");if(!el)return;el.innerHTML="";const entries=Object.entries(trips||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:10px;padding:2px;">登録なし</span>`;return;}entries.forEach(([uid,trip])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(128,128,128,0.06);padding:4px 8px;border-radius:6px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;";info.textContent=trip;const rmBtn=document.createElement("button");rmBtn.className="btn";rmBtn.style.cssText="background:var(--btn-sec-bg);color:var(--btn-sec-tx);font-size:9.5px;height:22px;padding:0 8px;border-radius:6px;";rmBtn.textContent="削除";rmBtn.addEventListener("click",()=>removeApprovedTrip(uid));row.appendChild(info);row.appendChild(rmBtn);el.appendChild(row);});}
 function removeApprovedTrip(uid){if(!db||!currentRoomId||!hasCurrentRoomAdminPower()||currentRoomMeta.isDm)return;const u={};u[`settings/${currentRoomId}/approvedUids/${uid}`]=null;u[`settings/${currentRoomId}/approvedTrips/${uid}`]=null;db.ref().update(u).catch(()=>{});}
-function renderBanList(bans){const el=$("admBanList");if(!el)return;el.innerHTML="";const entries=Object.entries(bans||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:10px;padding:2px;">制限中のユーザーはいません</span>`;return;}entries.forEach(([bUid,bData])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:4px 8px;border-radius:6px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;font-size:10.5px;";info.textContent=`${bData.n||'ゲスト'} ${bData.p||''}`.trim();const ub=document.createElement("button");ub.className="btn";ub.style.cssText="background:#334155;color:#fff;font-size:9.5px;height:22px;padding:0 8px;border-radius:6px;";ub.textContent="解除";ub.addEventListener("click",()=>unbanUser(bUid));row.appendChild(info);row.appendChild(ub);el.appendChild(row);});}
+function renderBanList(bans){const el=$("admBanList");if(!el)return;el.innerHTML="";const entries=Object.entries(bans||{});if(entries.length===0){el.innerHTML=`<span style="color:var(--mu);font-size:10px;padding:2px;">制限中のユーザーはいません</span>`;return;}entries.forEach(([bUid,bData])=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;background:rgba(128,128,128,0.06);padding:4px 8px;border-radius:6px;";const info=document.createElement("span");info.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;font-size:10.5px;";info.textContent=`${sanitizeDisplayName(bData.n,bUid)} ${bData.p||''}`.trim();const ub=document.createElement("button");ub.className="btn";ub.style.cssText="background:var(--btn-sec-bg);color:var(--btn-sec-tx);font-size:9.5px;height:22px;padding:0 8px;border-radius:6px;";ub.textContent="解除";ub.addEventListener("click",()=>unbanUser(bUid));row.appendChild(info);row.appendChild(ub);el.appendChild(row);});}
+
 async function setupFirebaseListeners(initialPresVal=null){
   if(!db||!isJoined||isFirebaseListenersBound||!myUid)return;isFirebaseListenersBound=true;
   if(!currentRoomMeta.isDm)presenceRef=db.ref(`presence/${currentRoomId}`);
@@ -1638,7 +1824,6 @@ async function setupFirebaseListeners(initialPresVal=null){
     }
   }
   if(!document.hidden||isCallingActive)startSmartAutoExitChecker();
-  setTimeout(()=>{if(isJoined&&!isLurking)trimRoomMessagesIfNeeded(currentRoomId);},1200);
 }
 function detachFirebaseListeners(){
   if(directChatQuery){directChatQuery.off();directChatQuery=null;}
@@ -1652,7 +1837,7 @@ function detachFirebaseListeners(){
 }
 function applyRoomSettingsUI(){
   const bc=$("roomStatusBadges");if(!isJoined){hideRoomHeaderElements();return;}
-  if(bc){bc.innerHTML="";let c=0;if(roomSettings.newEntriesDisabled&&!currentRoomMeta.isDm){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:700;background:#334155;color:#cbd5e1;padding:2px 6px;border-radius:999px;">入室制限</span>`;c++;}if(currentRoomId==="official"&&roomSettings.lurkDisabled){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:700;background:rgba(2,132,199,0.2);color:#7dd3fc;padding:2px 6px;border-radius:999px;">閲覧不可</span>`;c++;}bc.style.display=c>0?"flex":"none";}
+  if(bc){bc.innerHTML="";let c=0;if(roomSettings.newEntriesDisabled&&!currentRoomMeta.isDm){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:700;background:var(--btn-sec-bg);color:var(--btn-sec-tx);padding:2px 6px;border-radius:999px;">入室制限</span>`;c++;}if(currentRoomId==="official"&&roomSettings.lurkDisabled){bc.innerHTML+=`<span style="font-size:9.5px;font-weight:700;background:rgba(2,132,199,0.16);color:var(--accent-tx);padding:2px 6px;border-radius:999px;">閲覧不可</span>`;c++;}bc.style.display=c>0?"flex":"none";}
   injectAdminUIIfNeeded();const hp=hasCurrentRoomAdminPower();
   if(currentRoomId==="official"||currentRoomMeta.isDm){if($("admDestroyRoomContainer"))$("admDestroyRoomContainer").style.display="none";if($("admClearChatContainer"))$("admClearChatContainer").style.display=hp?"flex":"none";}
   else{if($("admDestroyRoomContainer"))$("admDestroyRoomContainer").style.display=hp?"flex":"none";if($("admClearChatContainer"))$("admClearChatContainer").style.display=hp?"flex":"none";}
@@ -1665,9 +1850,8 @@ let lastSendAt=0;
 function transmitMessagePayload(text,isRetryLocalId=null){
   if(!isJoined||isLurking||!db||!text)return;
   const cid="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-  const localTs=getTrueTime(),localId=isRetryLocalId||("local_"+cid),isGA=checkIsGlobalAdmin(),senderName=isGA?"サポート窓口":(myName||safeLS.get("nz_ni")||"ゲスト");
-  failedMsgPayloads.set(localId,text);
-  pendingSendMap.set(cid,localId);
+  const localTs=getTrueTime(),localId=isRetryLocalId||("local_"+cid),isGA=checkIsGlobalAdmin(),senderName=isGA?"👑 ねづお":sanitizeDisplayName(myName||safeLS.get("nz_ni"),myUid);
+  failedMsgPayloads.set(localId,text);pendingSendMap.set(cid,localId);
   let localEl=renderedMwNodes.get(localId);
   if(localEl){
     localEl.classList.remove("is-failed");localEl.classList.add("is-pending");
@@ -1681,7 +1865,7 @@ function transmitMessagePayload(text,isRetryLocalId=null){
 
   const appendLocalFailMsg=(el,msgText)=>{
     if(!el)return;el.classList.remove("is-pending");el.classList.add("is-failed");
-    const b=el.querySelector(".mb-bubble");if(b&&!b.querySelector(".local-err-note"))b.innerHTML+=`<span class="local-err-note" style="color:var(--ro);font-size:10px;display:block;margin-top:3px;">${msgText}</span>`;
+    const b=el.querySelector(".mb-bubble");if(b&&!b.querySelector(".local-err-note"))b.innerHTML+=`<span class="local-err-note" style="color:var(--ro-tx);font-size:10px;display:block;margin-top:3px;">${msgText}</span>`;
     const meta=el.querySelector(".bubble-meta");
     if(meta&&!meta.querySelector(".msg-act-row")){
       const row=document.createElement("div");row.className="msg-act-row";
@@ -1716,7 +1900,7 @@ function transmitMessagePayload(text,isRetryLocalId=null){
 function sendMessage(){
   if(!isJoined||isLurking||!db)return;const rawText=D.mi.value.trim();if(!rawText&&!pendingImageBase64)return;const nowClick=Date.now();if(nowClick-lastSendAt<250)return;lastSendAt=nowClick;
   let text=rawText;if(pendingImageBase64)text=rawText?`${rawText}\n${pendingImageBase64}`:pendingImageBase64;
-  D.mi.value="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();resetImagePreview();updateSendBtnState();touchInteract(true);
+  D.mi.value="";prevMiVal="";updateClrMsgBtnVisibility();D.mi.style.height="auto";D.mi.focus();resetImagePreview();updateSendBtnState();touchInteract(true);
   transmitMessagePayload(text);
 }
 
@@ -1724,13 +1908,19 @@ function buildDmRestoreMeta(lr,dmMetaRaw){
   if(dmMetaRaw&&dmMetaRaw.isDm)return dmMetaRaw;
   const cached=cachedDmMap[lr],isNez=!isTripPairDmId(lr);let partnerTrip="";
   if(!isNez&&myTrip){const parts=lr.substring(3).split("_"),cm=myTrip.replace("◆",""),other=parts.find(x=>x!==cm)||"";if(other)partnerTrip="◆"+other;}
-  return{isDm:true,isNezuoDm:isNez,partnerTrip:(cached&&cached.partnerTrip)||partnerTrip,partnerName:(cached&&cached.partnerName)||(isNez&&!checkIsGlobalAdmin()?"サポート窓口":""),targetUid:(cached&&cached.targetUid)||(isNez&&!checkIsGlobalAdmin()?GLOBAL_ADMIN_UID:"")};
+  return{isDm:true,isNezuoDm:isNez,partnerTrip:(cached&&cached.partnerTrip)||partnerTrip,partnerName:(cached&&cached.partnerName)||(isNez&&!checkIsGlobalAdmin()?"👑 ねづお":""),targetUid:(cached&&cached.targetUid)||(isNez&&!checkIsGlobalAdmin()?GLOBAL_ADMIN_UID:"")};
 }
 
 const initDirectDatabaseProcess=async()=>{
   const ro=$("restoreOverlay");
-  const clearRestoreUI=()=>{const bs=$("restoreBootStyle");if(ro)ro.style.display="none";if(bs)bs.remove();};
-  const withSnapTimeout=p=>withTimeout(p.then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null})),4000,{ok:false,snap:null});
+  const clearRestoreUI=()=>{
+    const bs=$("restoreBootStyle");if(bs)bs.remove();
+    if(ro&&ro.style.display==="flex"){
+      ro.style.pointerEvents="none";ro.style.opacity="0";
+      setTimeout(()=>{if(ro){ro.style.display="none";ro.style.opacity="";ro.style.pointerEvents="";}},170);
+    }else if(ro){ro.style.display="none";}
+  };
+  const withSnapTimeout=p=>withTimeout(p.then(s=>({ok:true,snap:s})).catch(()=>({ok:false,snap:null})),4500,{ok:false,snap:null});
   try{
     if(db)db.goOnline();
     db.ref("settings/official/lurkDisabled").on("value",snap=>{const lb=$("btnLurkOfficial");if(lb)lb.style.display=snap.val()===true?"none":"inline-flex";});
@@ -1764,7 +1954,7 @@ const initDirectDatabaseProcess=async()=>{
                 const myP=pRes.snap.val()||{},pt=parseInt(myP.t,10);
                 if(isNaN(pt)||pt<=0||(getTrueTime()-pt>=ROOM_AUTO_EXIT_MS)){
                   const exactExp=(pt>0?pt:(getTrueTime()-ROOM_AUTO_EXIT_MS))+ROOM_AUTO_EXIT_MS;
-                  const cName=checkIsGlobalAdmin()?"サポート窓口":(myP.n||"ゲスト").trim(),cTrip=(myP.p||"").trim();
+                  const cName=sanitizeDisplayName(myP.n,authRes.uid),cTrip=(myP.p||"").trim();
                   const encD=await encodeMsgPayload("システム",`${cName} ${cTrip}`.trim()+" が自動退室しました（30分無発言）",isOff?null:preData.ek);
                   const u={};u[`presence/${sp}/${authRes.uid}`]=null;u[`chat/${sp}/sys_autoexit_${authRes.uid}_${exactExp}`]={u:"system",c:"#f43f5e",d:encD,t:exactExp,sys:true};
                   await db.ref().update(u).catch(()=>{});
@@ -1776,21 +1966,33 @@ const initDirectDatabaseProcess=async()=>{
         }
       }else{
         if(ro)ro.style.display="flex";
-        const[authRes,,preData]=await Promise.all([ensureAnonAuthAndTrip(),syncServerOffset().catch(()=>{}),preHashPromise]);
+        const cachedUid=myUid;
+        const fastPathPre=preHashPromise.then(async preData=>{
+          if(!cachedUid||wasL||isDmR)return{preData,p:null};
+          const sp=isOff?"official":preData.sp;
+          const res=await Promise.all([
+            withSnapTimeout(db.ref(`presence/${sp}`).once("value")),
+            withSnapTimeout(db.ref(`settings/${sp}`).once("value")),
+            withSnapTimeout(db.ref(`banlist/${sp}/${cachedUid}`).once("value"))
+          ]);
+          return{preData,res,uidUsed:cachedUid};
+        });
+        const[authRes,,fast]=await Promise.all([ensureAnonAuthAndTrip(),syncServerOffset().catch(()=>{}),fastPathPre]);
+        const preData=fast&&fast.preData;
         if(!authRes||!authRes.uid){
-          showToast("通信状態が不安定なため再読み込みしてください",3500);
+          switchScreen("lobby");showToast("通信状態が不安定なため再読み込みしてください",3500);
         }else if(wasL||isDmR){
           const metaResolved=isDmR?buildDmRestoreMeta(lr,dmMeta):{isDm:false,isNezuoDm:false,partnerTrip:"",partnerName:"",targetUid:""};
           await joinRoom({roomId:lr,roomPass:lp,isDm:isDmR,isNezuoDm:metaResolved.isNezuoDm,partnerTrip:metaResolved.partnerTrip,partnerName:metaResolved.partnerName,targetUid:metaResolved.targetUid,isLurk:wasL,silent:true,isCrossTab:true,isRestore:true});
         }else{
           const sp=isOff?"official":preData.sp;
-          const[presRes,setRes,banRes]=await Promise.all([
+          let[presRes,setRes,banRes]=(fast&&fast.res&&fast.uidUsed===myUid)?fast.res:await Promise.all([
             withSnapTimeout(db.ref(`presence/${sp}`).once("value")),
             withSnapTimeout(db.ref(`settings/${sp}`).once("value")),
             withSnapTimeout(db.ref(`banlist/${sp}/${myUid}`).once("value"))
           ]);
           if(!presRes.ok){
-            showToast("回線接続待機中...",3500);
+            switchScreen("lobby");showToast("回線接続待機中...",3500);
           }else{
             const pVal=(presRes.snap&&presRes.snap.val())||{},myP=pVal[myUid],pt=myP?parseInt(myP.t,10):0;
             const stillValid=myP&&pt>0&&(!isOffsetLoaded||(getTrueTime()-pt<ROOM_AUTO_EXIT_MS));
@@ -1800,7 +2002,7 @@ const initDirectDatabaseProcess=async()=>{
               if(myP&&isOffsetLoaded){
                 try{
                   const exactExp=(pt>0?pt:(getTrueTime()-ROOM_AUTO_EXIT_MS))+ROOM_AUTO_EXIT_MS;
-                  const cName=checkIsGlobalAdmin()?"サポート窓口":(myP.n||"ゲスト").trim(),cTrip=(myP.p||"").trim();
+                  const cName=sanitizeDisplayName(myP.n,myUid),cTrip=(myP.p||"").trim();
                   const encD=await encodeMsgPayload("システム",`${cName} ${cTrip}`.trim()+" が自動退室しました（30分無発言）",isOff?null:preData.ek);
                   const u={};u[`presence/${sp}/${myUid}`]=null;u[`chat/${sp}/sys_autoexit_${myUid}_${exactExp}`]={u:"system",c:"#f43f5e",d:encD,t:exactExp,sys:true};
                   await db.ref().update(u).catch(()=>{});
@@ -1819,7 +2021,7 @@ const initDirectDatabaseProcess=async()=>{
   }catch(err){switchScreen("lobby");}
   finally{clearRestoreUI();}
   if(!isConnectedBound&&db){
-    db.ref(".info/serverTimeOffset").on("value",s=>{serverTimeOffset=s.val()||0;isOffsetLoaded=true;});
+    db.ref(".info/serverTimeOffset").on("value",s=>{serverTimeOffset=s.val()||0;isOffsetLoaded=true;safeLS.set("nz_last_server_offset",String(serverTimeOffset));});
     let hadDisconnect=false;
     db.ref(".info/connected").on("value",s=>{
       const nb=$("netBar");
@@ -1834,19 +2036,20 @@ function handleCrossTabSync(data){
   if(data.action==="ROOM_JOIN"){
     const{roomId,roomPass,isLurking:rl,dmMeta}=data.payload||{};
     if(roomId&&(!isJoined||safeLS.get("nz_last_room_id")!==roomId||isLurking!==!!rl)){
-      syncProfileValues();setGlobalFontSize(safeLS.get("nz_font_size")||"medium");setDataSaverMode(safeLS.get("nz_data_saver")==="true");
+      syncProfileValues();setGlobalFontSize(safeLS.get("nz_font_size")||"medium");applyTheme(safeLS.get("nz_theme")==="dark"?"dark":"simple");setDataSaverMode(safeLS.get("nz_data_saver")==="true");
       joinRoom({roomId,roomPass:roomPass||"",isLurk:!!rl,isDm:!!(dmMeta&&dmMeta.isDm),isNezuoDm:!!(dmMeta&&dmMeta.isNezuoDm),partnerTrip:(dmMeta&&dmMeta.partnerTrip)||"",partnerName:(dmMeta&&dmMeta.partnerName)||"",targetUid:(dmMeta&&dmMeta.targetUid)||"",silent:true,isCrossTab:true,isRestore:true});
     }
   }else if(data.action==="ROOM_EXIT"){if(isJoined)doExit(false,true);}
-  else if(data.action==="PROFILE_UPDATE"){setGlobalFontSize(safeLS.get("nz_font_size")||"medium");setDataSaverMode(safeLS.get("nz_data_saver")==="true");syncProfileValues();}
+  else if(data.action==="PROFILE_UPDATE"){setGlobalFontSize(safeLS.get("nz_font_size")||"medium");applyTheme(safeLS.get("nz_theme")==="dark"?"dark":"simple");setDataSaverMode(safeLS.get("nz_data_saver")==="true");syncProfileValues();}
   else if(data.action==="AUTH_UPDATE"){syncProfileValues();initDmTrayListener();if(isJoined){injectAdminUIIfNeeded();applyRoomSettingsUI();}}
 }
 if(tabChannel)tabChannel.onmessage=e=>handleCrossTabSync(e.data);
 window.addEventListener("storage",e=>{
   if(e.key==="nz_tab_broadcast"&&e.newValue){try{handleCrossTabSync(JSON.parse(e.newValue));}catch(err){}}
   if(e.key==="nz_font_size"&&e.newValue)setGlobalFontSize(e.newValue);
+  if(e.key==="nz_theme"&&e.newValue)applyTheme(e.newValue==="dark"?"dark":"simple");
   if(e.key==="nz_data_saver"&&e.newValue)setDataSaverMode(e.newValue==="true");
-  if((e.key==="nz_color"||e.key==="nz_ni"))syncProfileValues();
+  if((e.key==="nz_color"||e.key==="nz_ni")){curColor=safeLS.get("nz_color")||"auto";myName=safeLS.get("nz_ni")||"";refreshThemeElements();}
 });
 
 async function joinRoom(options={}){
@@ -1861,7 +2064,7 @@ async function joinRoom(options={}){
   try{
     const authRes=await ensureAnonAuthAndTrip();if(!authRes||!authRes.uid||!authRes.trip){isEnteringRoom=false;showToast("通信を準備しています。もう一度お試しください");return;}
     myUid=authRes.uid;myTrip=authRes.trip;
-    if(!isOffsetLoaded)await syncServerOffset();
+    if(!isOffsetLoaded)syncServerOffset().catch(()=>{});
     const normRoomId=(!isOfficialTarget&&!isDmTarget)?normalizeRoomKeyword(lobbyRoomName):lobbyRoomName;
     const normRoomPass=(!isOfficialTarget&&!isDmTarget)?normalizeRoomKeyword(lobbyRoomPass):lobbyRoomPass;
     let safeRoomPath=lobbyRoomName,passHash="",derivedKey=null;
@@ -1941,9 +2144,9 @@ async function joinRoom(options={}){
     if(!isLurkTarget&&!isDmTarget&&!options.silent&&roomSettings.newEntriesDisabled&&!isApproved&&!isHostOrAdmin){isEnteringRoom=false;switchScreen("lobby");customAlert("入室制限","現在、このルームは新規入室が制限されています。");return;}
 
     isLurking=isLurkTarget;const isNezuoDmFlag=!!options.isNezuoDm||(isDmTarget&&!isTripPairDmId(safeRoomPath)),tUidResolved=options.targetUid||(isNezuoDmFlag&&!checkIsGlobalAdmin()?GLOBAL_ADMIN_UID:"");
-    const initPartnerName=(tUidResolved===GLOBAL_ADMIN_UID)?"サポート窓口":((tUidResolved&&dmUserNamesCache[tUidResolved])||options.partnerName||"");
+    const initPartnerName=(tUidResolved===GLOBAL_ADMIN_UID)?"👑 ねづお":sanitizeDisplayName((tUidResolved&&dmUserNamesCache[tUidResolved])||options.partnerName||"",tUidResolved);
     currentRoomMeta={isDm:isDmTarget,isNezuoDm:isNezuoDmFlag,partnerTrip:options.partnerTrip||"",partnerName:initPartnerName,targetUid:tUidResolved};
-    detachFirebaseListeners();clearChatUIOnly();if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();updateSendBtnState();}
+    detachFirebaseListeners();clearChatUIOnly();if(D.mi){D.mi.value="";prevMiVal="";D.mi.style.height="auto";updateClrMsgBtnVisibility();updateSendBtnState();}
     isFirstLoad=true;currentRoomId=safeRoomPath;currentRoomPass=normRoomPass;currentPassHash=passHash;activeKey=derivedKey;isJoined=true;warnedAutoExit=false;sentSinceTrim=0;
     switchScreen("chat",lobbyRoomName);
 
@@ -1951,18 +2154,16 @@ async function joinRoom(options={}){
     if(isLurking){safeLS.set("nz_is_lurking","true");safeLS.remove("nz_is_joined");safeLS.remove("nz_last_dm_meta");safeLS.set("nz_last_room_id",lobbyRoomName);safeLS.set("nz_last_lurk_time",String(nowLocal));}
     else{safeLS.remove("nz_is_lurking");safeLS.set("nz_is_joined","true");safeLS.set("nz_last_room_id",lobbyRoomName);safeLS.set("nz_last_room_pass",normRoomPass);safeLS.set("nz_current_room_id",currentRoomId);if(isDmTarget)safeLS.set("nz_last_dm_meta",JSON.stringify(currentRoomMeta));else safeLS.remove("nz_last_dm_meta");}
 
-    const isGA=checkIsGlobalAdmin(),cleanName=isGA?"サポート窓口":myName;
-    if(isDmTarget){const du={};if(!cachedDmMap[currentRoomId]||!cachedDmMap[currentRoomId].lastTs)du.lastTs=firebase.database.ServerValue.TIMESTAMP;if(currentRoomMeta.targetUid)du.targetUid=currentRoomMeta.targetUid;if(currentRoomMeta.partnerTrip)du.partnerTrip=currentRoomMeta.partnerTrip;if(currentRoomMeta.partnerName)du.partnerName=currentRoomMeta.partnerName;if(Object.keys(du).length>0)db.ref(`userDms/${myUid}/${currentRoomId}`).update(du).catch(()=>{});}
-
+    const isGA=checkIsGlobalAdmin(),cleanName=isGA?"👑 ねづお":sanitizeDisplayName(myName,myUid);
     if(!isLurking&&!isDmTarget){
       const initCallMode=isCallingActive?myCallMode:"none",initCallMuted=isCallingActive?isMicMuted:false;
       const keepOldTs=(options.isRestore&&existingMyPres)?parseInt(existingMyPres[1].t,10):(options.restorePresTs||0);
-      try{
+      const writePresencePromise=(async()=>{
         if(options.isRestore&&keepOldTs>0){
           await db.ref(`presence/${currentRoomId}/${myUid}`).update({callMode:initCallMode,isMuted:initCallMuted});
           updateLastSpeakTime(keepOldTs);
         }else{
-          const jTs=firebase.database.ServerValue.TIMESTAMP,presObj={n:cleanName,p:myTrip,c:isGA?"#38bdf8":curColor,t:jTs,callMode:initCallMode,isMuted:initCallMuted};
+          const jTs=firebase.database.ServerValue.TIMESTAMP,presObj={n:cleanName,p:myTrip,c:curColor,t:jTs,callMode:initCallMode,isMuted:initCallMuted};
           if(!isOfficialTarget)presObj.pk=passHash;
           await db.ref(`presence/${currentRoomId}/${myUid}`).set(presObj);
           updateLastSpeakTime(getTrueTime());safeLS.set("nz_session_start_time",String(lastSpeakTs));
@@ -1973,16 +2174,24 @@ async function joinRoom(options={}){
             db.ref().update(logUpdates).catch(()=>{});
           }
         }
-        await cleanupExpiredMembersFromMap(currentRoomId,rawPresVal,activeKey);
-      }catch(err){
-        isEnteringRoom=false;await doExit(true,true);showToast("入室に失敗しました（パスワードまたは制限をご確認ください）");return;
+        cleanupExpiredMembersFromMap(currentRoomId,rawPresVal,activeKey).catch(()=>{});
+      })();
+      if(isOfficialTarget){
+        writePresencePromise.catch(()=>{});
+        setupFirebaseListeners(rawPresVal);
+      }else{
+        try{await writePresencePromise;}catch(err){isEnteringRoom=false;await doExit(true,true);showToast("入室に失敗しました（パスワードまたは制限をご確認ください）");return;}
+        setupFirebaseListeners(rawPresVal);
       }
+    }else{
+      setupFirebaseListeners(null);
     }
-    setupFirebaseListeners(isDmTarget?null:rawPresVal);applyRoomSettingsUI();
+    applyRoomSettingsUI();
     if(!options.isCrossTab)broadcastTabSync("ROOM_JOIN",{roomId:lobbyRoomName,roomPass:normRoomPass,isLurking:isLurkTarget,dmMeta:isDmTarget?currentRoomMeta:null});
     if(isLurking||isDmTarget){requestAnimationFrame(()=>snapToBottom(true));setTimeout(()=>snapToBottom(true),60);}
   }catch(e){console.error("joinRoom fatal error:",e);isEnteringRoom=false;showToast("入室に失敗しました。再試行してください");doExit(true,true);}
 }
+
 function checkAdminHashLogin(){if(window.location.hash==="#admin"){const m=$("adminLoginMod");if(m)m.classList.add("show");const ei=$("adminEmailInput");if(ei)setTimeout(()=>ei.focus(),150);}}
 async function handleSelectedImageFile(file){
   if(!file)return;
@@ -2000,17 +2209,18 @@ async function handleSelectedImageFile(file){
 
 function initApp(){
   D={joinBtn:$("btnJoin"),sdBtn:$("sdBtn"),ib:$("ib"),exBtn:$("exBtn"),clrBtn:$("clrBtn"),fixedPlayer:$("fixedPlayer"),playerCloseBtn:$("playerCloseBtn"),playerContent:$("playerContent"),tl:$("tl"),tli:$("tl-inner"),unreadBadge:$("unreadBadge"),jumpUpBtn:$("jumpUpBtn"),jumpDownBtn:$("jumpDownBtn"),clrMsgBtn:$("clrMsgBtn"),clrmod:$("clrmod"),imgViewMod:$("imgViewMod"),imgViewSrc:$("imgViewSrc"),imgViewCloseBtn:$("imgViewCloseBtn"),clrCancel:$("clrCancel"),clrOk:$("clrOk"),clrPick2:$("clrPick2"),clrPrev:$("clrPrev"),pcnt:$("pcnt"),pl:$("pl"),mi:$("mi"),clrDot:$("clrDot"),imgFileInput:$("imgFileInput"),imgUploadBtn:$("imgUploadBtn"),imgPreviewArea:$("imgPreviewArea"),imgPreviewThumb:$("imgPreviewThumb"),imgPreviewInfo:$("imgPreviewInfo"),imgPreviewCancelBtn:$("imgPreviewCancelBtn"),zoomViewport:$("zoomViewport")};
-  if(D.mi){D.mi.value="";D.mi.style.height="auto";updateClrMsgBtnVisibility();updateSendBtnState();}
+  if(D.mi){D.mi.value="";prevMiVal="";D.mi.style.height="auto";updateClrMsgBtnVisibility();updateSendBtnState();}
   if(typeof ResizeObserver!=='undefined'){
     const tlRo=new ResizeObserver(()=>{if(isJoined&&(isEnteringRoom||autoFollow)&&!document.hidden)snapToBottom(true);});
     if(D.tli)tlRo.observe(D.tli);if(D.tl)tlRo.observe(D.tl);
   }
   const pHeader=$("playerHeader");
   if(pHeader&&D.fixedPlayer){
-    const onDS=e=>{if(e.target.closest(".p-act-btn"))return;playerDrag.isDragging=true;const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY,r=D.fixedPlayer.getBoundingClientRect();playerDrag.startX=px;playerDrag.startY=py;playerDrag.initialLeft=r.left;playerDrag.initialTop=r.top;},onDM=e=>{if(!playerDrag.isDragging)return;e.preventDefault();const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY;D.fixedPlayer.style.left=Math.min(Math.max(0,playerDrag.initialLeft+(px-playerDrag.startX)),Math.max(0,window.innerWidth-D.fixedPlayer.offsetWidth))+"px";D.fixedPlayer.style.top=Math.min(Math.max(0,playerDrag.initialTop+(py-playerDrag.startY)),Math.max(0,window.innerHeight-D.fixedPlayer.offsetHeight))+"px";},onDE=()=>{playerDrag.isDragging=false;clampFloatingPlayerInScreen();};
+    const onDS=e=>{if(e.target.closest(".p-act-btn"))return;playerDrag.isDragging=true;D.fixedPlayer.classList.add("is-dragging");const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY,r=D.fixedPlayer.getBoundingClientRect();playerDrag.startX=px;playerDrag.startY=py;playerDrag.initialLeft=r.left;playerDrag.initialTop=r.top;},onDM=e=>{if(!playerDrag.isDragging)return;e.preventDefault();const px=e.touches?e.touches[0].clientX:e.clientX,py=e.touches?e.touches[0].clientY:e.clientY,minT=(window.innerHeight<=500)?36:48;D.fixedPlayer.style.left=Math.min(Math.max(4,playerDrag.initialLeft+(px-playerDrag.startX)),Math.max(4,window.innerWidth-D.fixedPlayer.offsetWidth-4))+"px";D.fixedPlayer.style.top=Math.min(Math.max(minT,playerDrag.initialTop+(py-playerDrag.startY)),Math.max(minT,window.innerHeight-D.fixedPlayer.offsetHeight-4))+"px";},onDE=()=>{if(!playerDrag.isDragging)return;playerDrag.isDragging=false;D.fixedPlayer.classList.remove("is-dragging");clampFloatingPlayerInScreen();};
     pHeader.addEventListener("mousedown",onDS);window.addEventListener("mousemove",onDM);window.addEventListener("mouseup",onDE);pHeader.addEventListener("touchstart",onDS,{passive:false});window.addEventListener("touchmove",onDM,{passive:false});window.addEventListener("touchend",onDE);
   }
   if(D.playerCloseBtn)D.playerCloseBtn.addEventListener("click",e=>{e.preventDefault();closePlayer();});
+  if($("playerMinBtn"))$("playerMinBtn").addEventListener("click",e=>{e.preventDefault();if(!D.playerContent)return;isPlayerMinimized=!isPlayerMinimized;D.playerContent.classList.toggle("is-minimized",isPlayerMinimized);$("playerMinBtn").textContent=isPlayerMinimized?"□":"_";clampFloatingPlayerInScreen();});
   if(D.imgUploadBtn&&D.imgFileInput){D.imgUploadBtn.addEventListener("click",e=>{e.preventDefault();D.imgFileInput.click();});D.imgFileInput.addEventListener("change",e=>handleSelectedImageFile(e.target.files&&e.target.files[0]));}
   if(D.imgPreviewThumb)D.imgPreviewThumb.addEventListener("click",()=>{if(pendingImageBase64&&D.imgViewMod&&D.imgViewSrc){D.imgViewSrc.src=pendingImageBase64;resetZoom(false);D.imgViewMod.classList.add("show");}});
   window.addEventListener("paste",e=>{if(!isJoined||isLurking)return;const items=(e.clipboardData||e.originalEvent.clipboardData).items;for(let i=0;i<items.length;i++){if(items[i].type.indexOf("image")!==-1){handleSelectedImageFile(items[i].getAsFile());break;}}});
@@ -2022,10 +2232,7 @@ function initApp(){
     D.imgViewSrc.addEventListener("touchend",e=>{if(Date.now()-zoomState.lastPinchEndTime<400)return;if(e.changedTouches.length===1){const now=Date.now();if(now-zoomState.lastSingleTouchTime<320){e.preventDefault();zoomState.hasMoved=true;if(zoomState.scale>1.2)resetZoom(true);else{const t=e.changedTouches[0],r=D.zoomViewport.getBoundingClientRect(),fx=t.clientX-r.left-r.width/2,fy=t.clientY-r.top-r.height/2;zoomState.scale=2.5;zoomState.posX=-fx*1.5;zoomState.posY=-fy*1.5;clampZoomPositions();updateZoomTransform(true);}zoomState.lastSingleTouchTime=0;return;}zoomState.lastSingleTouchTime=now;}});
     D.zoomViewport.addEventListener("touchstart",e=>{
       if(e.touches.length===2){e.preventDefault();zoomState.isPinching=true;zoomState.isDragging=false;zoomState.isSwipingClose=false;const t1=e.touches[0],t2=e.touches[1],r=D.zoomViewport.getBoundingClientRect();zoomState.initialDist=Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY);zoomState.initialScale=zoomState.scale;zoomState.initialPosX=zoomState.posX;zoomState.initialPosY=zoomState.posY;zoomState.focalX=(t1.clientX+t2.clientX)/2-r.left-r.width/2;zoomState.focalY=(t1.clientY+t2.clientY)/2-r.top-r.height/2;D.imgViewSrc.style.transition="none";}
-      else if(e.touches.length===1){
-        if(zoomState.scale>1){zoomState.isDragging=true;zoomState.startX=e.touches[0].clientX-zoomState.posX;zoomState.startY=e.touches[0].clientY-zoomState.posY;D.imgViewSrc.style.transition="none";}
-        else{zoomState.isSwipingClose=true;zoomState.swipeStartY=e.touches[0].clientY;D.imgViewSrc.style.transition="none";}
-      }
+      else if(e.touches.length===1){if(zoomState.scale>1){zoomState.isDragging=true;zoomState.startX=e.touches[0].clientX-zoomState.posX;zoomState.startY=e.touches[0].clientY-zoomState.posY;D.imgViewSrc.style.transition="none";}else{zoomState.isSwipingClose=true;zoomState.swipeStartY=e.touches[0].clientY;D.imgViewSrc.style.transition="none";}}
     },{passive:false});
     D.zoomViewport.addEventListener("touchmove",e=>{
       if(e.touches.length===2&&zoomState.isPinching&&zoomState.initialDist>0){e.preventDefault();zoomState.hasMoved=true;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),ts=Math.min(Math.max(1,zoomState.initialScale*(d/zoomState.initialDist)),5),sd=ts-zoomState.initialScale;zoomState.scale=ts;zoomState.posX=zoomState.initialPosX-(zoomState.focalX*(sd/zoomState.initialScale));zoomState.posY=zoomState.initialPosY-(zoomState.focalY*(sd/zoomState.initialScale));clampZoomPositions();updateZoomTransform(false);}
@@ -2065,30 +2272,50 @@ function initApp(){
     $("lurkInlineNameInput").addEventListener("focus",ensureFocusSnap);
     $("lurkInlineNameInput").addEventListener("input",()=>{const inp=$("lurkInlineNameInput");if(inp&&inp.value.includes("◆"))inp.value=inp.value.replace(/◆/g,"");validateLobbyInputs();});
   }
-  buildPicker($("lobbyColorGrid"),curColor,"clrc2",v=>{curColor=v;setGlobalColor(curColor);safeLS.set("nz_color",curColor);$("lobbyColorGrid").querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.color===v));syncProfileValues();broadcastTabSync("PROFILE_UPDATE");});
+  buildPicker($("lobbyColorGrid"),curColor,"clrc2",v=>{curColor=v;safeLS.set("nz_color",curColor);refreshThemeElements();broadcastTabSync("PROFILE_UPDATE");});
   buildPicker(D.clrPick2,tmpColor,"clrc2",v=>{tmpColor=v;D.clrPick2.querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.color===v));updateModalColorPreview(v);});
   document.querySelectorAll(".fsize-btn").forEach(btn=>btn.addEventListener("click",e=>{e.preventDefault();if(btn.dataset.size){setGlobalFontSize(btn.dataset.size);broadcastTabSync("PROFILE_UPDATE");}}));
+  if($("lobbyThemeToggle"))$("lobbyThemeToggle").addEventListener("change",e=>{applyTheme(e.target.checked?"dark":"simple");broadcastTabSync("PROFILE_UPDATE");});
   if($("lobbyDataSaverToggle"))$("lobbyDataSaverToggle").addEventListener("change",e=>{setDataSaverMode(e.target.checked);broadcastTabSync("PROFILE_UPDATE");showToast(isDataSaver?"通信節約モードをONにしました":"通信節約モードをOFFにしました");});
-  if(D.clrBtn)D.clrBtn.addEventListener("click",e=>{e.preventDefault();tmpColor=curColor;if($("dataSaverToggle"))$("dataSaverToggle").checked=isDataSaver;updateModalColorPreview(tmpColor);D.clrmod.classList.add("show");});
+  if(D.clrBtn)D.clrBtn.addEventListener("click",e=>{e.preventDefault();tmpColor=curColor;if($("modalThemeToggle"))$("modalThemeToggle").checked=(curTheme==="dark");if($("dataSaverToggle"))$("dataSaverToggle").checked=isDataSaver;refreshThemeElements();D.clrmod.classList.add("show");});
   if(D.clrCancel)D.clrCancel.addEventListener("click",e=>{e.preventDefault();D.clrmod.classList.remove("show");});
-  if(D.clrOk)D.clrOk.addEventListener("click",e=>{e.preventDefault();curColor=tmpColor;setGlobalColor(curColor);safeLS.set("nz_color",curColor);if($("dataSaverToggle"))setDataSaverMode($("dataSaverToggle").checked);if(D.clrDot)D.clrDot.style.background=curColor;D.clrmod.classList.remove("show");broadcastTabSync("PROFILE_UPDATE");if(isJoined&&!isLurking&&!currentRoomMeta.isDm&&db&&myUid&&currentRoomId)db.ref(`presence/${currentRoomId}/${myUid}/c`).set(curColor).catch(()=>{});});
+  if(D.clrOk)D.clrOk.addEventListener("click",e=>{e.preventDefault();curColor=tmpColor;safeLS.set("nz_color",curColor);if($("modalThemeToggle"))applyTheme($("modalThemeToggle").checked?"dark":"simple");if($("dataSaverToggle"))setDataSaverMode($("dataSaverToggle").checked);if(D.clrDot)D.clrDot.style.background=resolveUserColor(curColor);D.clrmod.classList.remove("show");broadcastTabSync("PROFILE_UPDATE");if(isJoined&&!isLurking&&!currentRoomMeta.isDm&&db&&myUid&&currentRoomId)db.ref(`presence/${currentRoomId}/${myUid}/c`).set(curColor).catch(()=>{});});
   if(D.exBtn)D.exBtn.addEventListener("click",e=>{e.preventDefault();if(isLurking||currentRoomMeta.isDm){doExit(false,false);return;}customConfirm("退室確認","ルームから退室しますか？","退室","キャンセル",true).then(ok=>{if(ok)doExit(false,false);});});
   if(D.sdBtn)D.sdBtn.addEventListener("click",e=>{e.preventDefault();sendMessage();});
   if($("loadMoreBtn"))$("loadMoreBtn").addEventListener("click",e=>{e.preventDefault();loadMoreHistory();});
   if(D.tl)D.tl.addEventListener("click",e=>{
     const imgEl=e.target.closest(".safe-img-click");if(imgEl&&imgEl.dataset.url){e.preventDefault();if(D.imgViewMod&&D.imgViewSrc){D.imgViewSrc.src=imgEl.dataset.url;resetZoom(false);D.imgViewMod.classList.add("show");}return;}
-    const pb=e.target.closest(".safe-player-click");if(pb&&pb.dataset.url&&pb.dataset.type){e.preventDefault();openFloatingPlayer(pb.dataset.url,pb.dataset.type);return;}
+    const pb=e.target.closest(".safe-player-click");if(pb&&pb.dataset.url&&pb.dataset.type){e.preventDefault();openFloatingPlayer(pb.dataset.url,pb.dataset.type,pb.dataset.titleId||"");return;}
     const rdbBtn=e.target.closest(".local-retry-btn");if(rdbBtn){e.preventDefault();const lmid=rdbBtn.dataset.mid,txt=lmid&&failedMsgPayloads.get(lmid);if(txt)transmitMessagePayload(txt,lmid);return;}
     const ldbBtn=e.target.closest(".local-del-btn");if(ldbBtn){e.preventDefault();const lmid=ldbBtn.dataset.mid;if(lmid){failedMsgPayloads.delete(lmid);removeMessageElementWithAnim(lmid);}return;}
     const dbBtn=e.target.closest(".msg-del-btn");if(dbBtn){e.preventDefault();const mid=dbBtn.dataset.mid;if(!mid||!db||!currentRoomId)return;customConfirm("メッセージ削除","この発言を削除しますか？\n相手の画面からもリアルタイムで消去されます。","削除","キャンセル",true).then(ok=>{if(ok){removeMessageElementWithAnim(mid);const u={};u[`chat/${currentRoomId}/${mid}`]=null;if(currentRoomMeta.isDm&&currentRoomMeta.targetUid)u[`userDms/${currentRoomMeta.targetUid}/${currentRoomId}/unreadIds/${mid}`]=null;db.ref().update(u).catch(()=>showToast("削除に失敗しました"));}});}
   });
   if(D.mi){
     D.mi.addEventListener("compositionstart",()=>{isComposingInput=true;});
-    D.mi.addEventListener("compositionend",()=>{isComposingInput=false;lastCompositionEndAt=Date.now();});
-    D.mi.addEventListener("input",()=>{touchInteract(false);updateClrMsgBtnVisibility();updateSendBtnState();D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";if(isJoined&&autoFollow)snapToBottom(true);});
+    D.mi.addEventListener("compositionend",()=>{isComposingInput=false;lastCompositionEndAt=Date.now();prevMiVal=D.mi.value;});
+    D.mi.addEventListener("paste",()=>{isPastingInput=true;setTimeout(()=>{isPastingInput=false;if(D.mi)prevMiVal=D.mi.value;},60);});
+    D.mi.addEventListener("beforeinput",e=>{
+      if((e.inputType==="insertLineBreak"||e.inputType==="insertParagraph")&&!isComposingInput&&!isShiftEnterInput){
+        e.preventDefault();sendMessage();
+      }
+    });
+    D.mi.addEventListener("keydown",e=>{
+      isShiftEnterInput=(e.key==="Enter"&&e.shiftKey);
+      if(!isComposingInput&&!e.isComposing&&e.key==="Enter"&&!e.shiftKey&&(Date.now()-lastCompositionEndAt>40)){
+        e.preventDefault();sendMessage();
+      }
+    });
+    D.mi.addEventListener("input",()=>{
+      if(!isComposingInput&&!isPastingInput&&!isShiftEnterInput&&D.mi.value===prevMiVal+"\n"){
+        D.mi.value=prevMiVal;sendMessage();return;
+      }
+      prevMiVal=D.mi.value;
+      touchInteract(false);updateClrMsgBtnVisibility();updateSendBtnState();
+      D.mi.style.height="auto";D.mi.style.height=Math.min(D.mi.scrollHeight,document.body.classList.contains("keyboard-open")?52:110)+"px";
+      if(isJoined&&autoFollow)snapToBottom(true);
+    });
     D.mi.addEventListener("focus",()=>{setTimeout(()=>window.scrollTo(0,0),40);ensureFocusSnap();});
-    D.mi.addEventListener("blur",()=>{lockViewportTransition(350);setTimeout(()=>{window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;if(isJoined&&autoFollow)snapToBottom(true);},90);});
-    D.mi.addEventListener("keydown",e=>{if(e.isComposing||isComposingInput||e.keyCode===229||(Date.now()-lastCompositionEndAt<50))return;if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
+    D.mi.addEventListener("blur",()=>{isShiftEnterInput=false;lockViewportTransition(350);setTimeout(()=>{window.scrollTo(0,0);if(document.documentElement)document.documentElement.scrollTop=0;if(isJoined&&autoFollow)snapToBottom(true);},90);});
   }
   if(typeof window!=='undefined'&&window.visualViewport){
     const appEl=$("app"),onVR=()=>{
@@ -2105,7 +2332,7 @@ function initApp(){
     window.visualViewport.addEventListener('resize',onVR);window.visualViewport.addEventListener('scroll',onVR);onVR();
   }
   if($("lobbyScreen")){$("lobbyScreen").addEventListener("focusin",e=>{if(e.target&&(e.target.tagName==="INPUT")&&window.innerHeight<=500)setTimeout(()=>{try{e.target.scrollIntoView({behavior:"smooth",block:"center"});}catch(err){}},250);});$("lobbyScreen").addEventListener("focusout",()=>{setTimeout(()=>window.scrollTo(0,0),80);});}
-  if(D.clrMsgBtn&&D.mi)D.clrMsgBtn.addEventListener("click",e=>{e.preventDefault();D.mi.value="";updateClrMsgBtnVisibility();updateSendBtnState();D.mi.style.height="auto";D.mi.focus();});
+  if(D.clrMsgBtn&&D.mi)D.clrMsgBtn.addEventListener("click",e=>{e.preventDefault();D.mi.value="";prevMiVal="";updateClrMsgBtnVisibility();updateSendBtnState();D.mi.style.height="auto";D.mi.focus();});
   let scrollRaf=0;
   if(D.tl)D.tl.addEventListener("scroll",()=>{
     touchInteract(false);
@@ -2164,7 +2391,7 @@ function initApp(){
       btn.disabled=true;btn.textContent="認証中...";if(warn)warn.style.display="none";
       try{
         const cred=await auth.signInWithEmailAndPassword(email,pass);
-        if(cred&&cred.user){await syncMyTripIndex(cred.user);if(myUid===GLOBAL_ADMIN_UID){myName="サポート窓口";safeLS.set("nz_ni","サポート窓口");syncMyUserName("サポート窓口");showToast("管理者としてログインしました",3000);}$("adminLoginMod").classList.remove("show");if(window.location.hash==="#admin")history.replaceState(null,"",window.location.pathname+window.location.search);syncProfileValues();performHierarchicalCleanup();broadcastTabSync("AUTH_UPDATE");}
+        if(cred&&cred.user){await syncMyTripIndex(cred.user);if(myUid===GLOBAL_ADMIN_UID){myName="ねづお";safeLS.set("nz_ni","ねづお");syncMyUserName("👑 ねづお");showToast("👑 管理者「ねづお」としてログインしました",3000);}$("adminLoginMod").classList.remove("show");if(window.location.hash==="#admin")history.replaceState(null,"",window.location.pathname+window.location.search);syncProfileValues();performHierarchicalCleanup();broadcastTabSync("AUTH_UPDATE");}
       }catch(err){if(warn){warn.textContent="ログインに失敗しました";warn.style.display="block";}}finally{btn.disabled=false;btn.textContent="ログイン";}
     };
     $("adminLoginSubmitBtn").addEventListener("click",submitAdmin);
@@ -2181,7 +2408,7 @@ initApp();
 }catch(fatalErr){
   try{var bs=document.getElementById("restoreBootStyle"),ro=document.getElementById("restoreOverlay");if(bs)bs.remove();if(ro)ro.style.display="none";}catch(e){}
   console.error("NEZUO CHAT fatal init error:",fatalErr);
-  document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#05070a;color:#f1f5f9;font-family:sans-serif;text-align:center;line-height:1.6;font-size:14px;">読み込みに失敗しました。<br>再読み込みしてください。</div>';
+  document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#070a10;color:#f1f5f9;font-family:sans-serif;text-align:center;line-height:1.6;font-size:14px;">読み込みに失敗しました。<br>再読み込みしてください。</div>';
 }
 })();
 </script>
